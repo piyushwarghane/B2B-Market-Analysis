@@ -56,8 +56,8 @@ This document outlines the step-by-step instructions to create the **4-Dashboard
   - **Size**: `estimated_market_size`
   - **Label**: `taluka`
 - **4-Quadrant Reference Lines**:
-  - Constant Line on X-axis at 50.0 (Market Potential Median)
-  - Constant Line on Y-axis at 15.0% (Regional Avg Penetration)
+  - Constant Line on X-axis at 50.0 (scale midpoint; the actual median market potential score is 52.3)
+  - Constant Line on Y-axis at 15.0% (≈ simple average of area penetration rates, 15.1%; customer-weighted regional penetration is 16.4%)
   - **Bottom-Right Quadrant Callout**: *HIGH OPPORTUNITY / UNTAPPED POTENTIAL (e.g. Ranjangaon, Shirur)*.
 
 ---

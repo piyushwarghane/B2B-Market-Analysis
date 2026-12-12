@@ -64,6 +64,7 @@ Totals from the pipeline: sales **Rs 291.5 Cr**, 11,590 addressable units, 1,900
 - **Dashboard froze the browser tab.** The chart was `responsive` with `maintainAspectRatio: false` but sat directly in a card whose height depended on the canvas, so Chart.js and the card kept resizing each other until the renderer locked up. The canvas now sits in a fixed-height `.chart-container`.
 - **`reports/business_recommendations.md` used stale and invented figures** (Chakan Rs 12.8 Cr, Ranjangaon 4.2 days and 1 dealer, Chakan framed as a distribution problem, unsupported impacts such as "+350% customers / Rs 18.5 Cr"). It now uses pipeline figures throughout. Impact columns are illustrative scenarios with a stated method: (target penetration x units - customers) x sales per customer, over the 32-month data window.
 - **Time-reduction claims were overstated.** `reports/time_reduction_analysis.md` and the dashboard card called the 93.3% saving "verified/empirical", the automated steps summed to ~3.6 min but were totalled as "~10 mins", and the report claimed a refresh "under 2 seconds". The pipeline runtime is now measured (median 6.5 s end to end over 5 runs; ~3.6 s is library imports and 1.8 s is synthetic data generation). The manual baseline is labelled an estimate, and the ~93% figure is shown as the conservative scenario next to the hands-on-only ~97.6%.
+- **Documentation leftovers.** The README listed four notebooks and `src/market_analysis.py` that never existed (`notebooks/` is an empty placeholder) and used a `your-username` clone URL. The README and `project_documentation.md` diagrams used wrong file names (`feature_eng.py`, `opportunity_mod.py`), and the latter showed root-cause running before scoring. `tableau/workbook_spec.json` credited "Antigravity Data Analytics Team". Unused `matplotlib` and `seaborn` were removed from `requirements.txt`. The Tableau guide's quadrant reference lines were mislabelled as the median potential (actual 52.3) and regional average penetration (actual 15.1% mean, 16.4% weighted).
 - **Cluster naming bug.** The absolute rule `avg_sales > 100e6` matched almost every cluster (area sales are Rs 90-626M), so 3 of the 4 K-Means clusters were all called "Mature Market Leaders", including Ranjangaon. "High Untapped Opportunity" was never used, and the "Cluster N:" prefixes did not match the real `cluster_id`. Names are now assigned relatively and are unique, without the misleading prefix.
 
 ### Open: analysis logic
@@ -74,13 +75,6 @@ Totals from the pipeline: sales **Rs 291.5 Cr**, 11,590 addressable units, 1,900
 - **Ranjangaon has 0 active dealers.** Its only dealer (D012) is randomly `Inactive`, yet 392 transactions go through it; the generator does not filter inactive dealers. The reports say "1 active direct dealer".
 - **Data integrity:** 271 transactions are dated before the customer's `customer_since`; 502 customers have no transactions but still count toward penetration; the generator docstring says ~750 customers but it creates 1,900.
 - **K-Means on 13 rows with k=4** is thin; treat the segments as descriptive only.
-
-### Open: documentation
-
-- The README lists `notebooks/*.ipynb` and `src/market_analysis.py`; neither exists (`notebooks/` holds only `.gitkeep`).
-- `reports/project_documentation.md` architecture diagram shows the root-cause step before scoring; the code runs scoring first.
-- `tableau/workbook_spec.json` has `"author": "Antigravity Data Analytics Team"`, a leftover from the tool that generated it. The README clone URL still says `your-username`.
-- `matplotlib` and `seaborn` are in `requirements.txt` but never imported.
 
 ## Conventions
 

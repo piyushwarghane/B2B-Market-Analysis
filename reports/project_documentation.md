@@ -14,50 +14,45 @@ The system processes simulated B2B transaction records, customer master data, pr
 ## 2. System Architecture
 
 ```text
- ┌────────────────────────┐
- │     Simulated Data     │
- │  Areas, Customers,     │
- │  Products, Dealers,    │
- │  Transactions (8.5k),  │
- │  Service Records       │
- └───────────┬────────────┘
-             │
-             ▼
- ┌────────────────────────┐
- │     Data Cleaning      │
- │  (src/data_cleaning.py)│
- └───────────┬────────────┘
-             │
-             ▼
- ┌────────────────────────┐
- │   SQLite Relational DB │
- │ (database/schema.sql)  │
- └───────────┬────────────┘
-             │
-             ▼
- ┌────────────────────────┐      ┌────────────────────────┐
- │ Market Penetration CTE │      │  Root-Cause Engine     │
- │  (src/feature_eng.py)  │      │   (src/root_cause.py)  │
- └───────────┬────────────┘      └───────────┬────────────┘
-             │                               │
-             └───────────────┬───────────────┘
-                             ▼
-                 ┌────────────────────────┐
-                 │   Opportunity Model    │
-                 │(src/opportunity_mod.py)│
-                 └───────────┬────────────┘
-                             │
-                             ▼
-                 ┌────────────────────────┐
-                 │ Scikit-Learn K-Means   │
-                 │   (src/clustering.py)  │
-                 └───────────┬────────────┘
-                             │
-                             ▼
-                 ┌────────────────────────┐
-                 │ Tableau / Web Export   │
-                 │ (dashboard_data.csv)   │
-                 └────────────────────────┘
+ ┌──────────────────────────────┐
+ │        Simulated Data        │
+ │ Areas, Customers, Products,  │
+ │ Dealers, Transactions (8.5k),│
+ │ Service Records              │
+ │  (src/data_generation.py)    │
+ └──────────────┬───────────────┘
+                ▼
+ ┌──────────────────────────────┐
+ │        Data Cleaning         │
+ │    (src/data_cleaning.py)    │
+ └──────────────┬───────────────┘
+                ▼
+ ┌──────────────────────────────┐
+ │ SQLite DB + CTE Aggregation  │
+ │    (database/schema.sql,     │
+ │  src/feature_engineering.py) │
+ └──────────────┬───────────────┘
+                ▼
+ ┌──────────────────────────────┐
+ │      Opportunity Model       │
+ │  (src/opportunity_model.py)  │
+ └──────────────┬───────────────┘
+                ▼
+ ┌──────────────────────────────┐
+ │      Root-Cause Engine       │
+ │     (src/root_cause.py)      │
+ └──────────────┬───────────────┘
+                ▼
+ ┌──────────────────────────────┐
+ │     Scikit-Learn K-Means     │
+ │     (src/clustering.py)      │
+ └──────────────┬───────────────┘
+                ▼
+ ┌──────────────────────────────┐
+ │  Web Dashboard / Tableau     │
+ │ (data/processed/             │
+ │      dashboard_data.csv)     │
+ └──────────────────────────────┘
 ```
 
 ---
