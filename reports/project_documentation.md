@@ -75,27 +75,36 @@ erDiagram
 
 ## 4. Opportunity Scoring Methodology
 
-Every area is evaluated on a normalized 0–100 scale across 4 core sub-models:
+The Opportunity Score measures **how much winnable business an area holds**. Each input is min-max normalized to 0–100 across the 13 areas. *Why* an area underperforms (Demand, Distribution or Service gap) is diagnosed separately by the root-cause engine (`src/root_cause.py`).
 
-### 1. Market Potential Score (0–100)
+### 1. Market Potential Score (0–100): size and structure of the market
 $$
-\text{Market Potential} = 0.30(\text{Density}) + 0.25(\text{Market Size}) + 0.20(\text{MIDC}) + 0.15(\text{Growth}) + 0.10(\text{Unit Count})
+\text{Market Potential} = 0.35(\text{Density}) + 0.30(\text{Market Size}) + 0.25(\text{MIDC}) + 0.10(\text{Unit Count})
+$$
+Growth is excluded here so that it is counted only once, in the composite below.
+
+### 2. Growth Score (0–100)
+$$
+\text{Growth Score} = \text{Norm}(\text{YoY Growth Rate})
 $$
 
-### 2. Service Performance Score (0–100)
+### 3. Penetration Gap Score (0–100)
 $$
-\text{Service Score} = 0.50(100 - \text{Norm Delay Days}) + 0.50(100 - \text{Norm Response Time})
+\text{Penetration Gap} = 100 - \text{Current Penetration Rate (\%)}, \qquad \text{Penetration Gap Score} = \text{Norm}(\text{Penetration Gap})
 $$
-
-### 3. Penetration Gap
-$$
-\text{Penetration Gap} = 100 - \text{Current Penetration Rate (\%)}
-$$
+The raw gap only ranges from about 77 to 93 points, so it is normalized; otherwise it would add a near-constant amount to every area's score.
 
 ### 4. Final Composite Opportunity Score
 $$
-\text{Opportunity Score} = 0.35(\text{Market Potential}) + 0.30(\text{Growth Score}) + 0.20(\text{Penetration Gap}) + 0.15(\text{Service Score})
+\text{Opportunity Score} = 0.40(\text{Market Potential}) + 0.35(\text{Growth Score}) + 0.25(\text{Penetration Gap Score})
 $$
+Tiers: High ≥ 75, Medium ≥ 50, Low < 50.
+
+### Reference: Service Performance Score (not part of the Opportunity Score)
+$$
+\text{Service Score} = 0.50(100 - \text{Norm Delay Days}) + 0.50(100 - \text{Norm Response Time})
+$$
+Poor service is a fixable bottleneck, so it feeds the Service Gap diagnosis rather than lowering an area's opportunity.
 
 ---
 

@@ -25,11 +25,12 @@ The pipeline is deterministic: re-running `main.py` reproduces `data/raw/*.csv` 
 1. **`src/data_generation.py`**: writes 6 raw CSVs (13 areas, 15 products, 41 dealers, 1,900 customers, 8,500 transactions, 8,500 service records). Penetration is set by the `penetration_targets` dict; A003 (Ranjangaon) and A006 (Shirur) get deliberately bad delays and response times. `main()` seeds both RNGs first, so repeated calls give identical data. Integrity rules: every area keeps at least one active dealer, orders go only through active dealers, every customer has at least one order, and no order predates the customer's `customer_since`.
 2. **`src/data_cleaning.py`**: parses dates, computes `delivery_delay_days` (clipped at 0) and `service_delay_flag`. Little actual validation (no null or foreign-key checks).
 3. **`src/feature_engineering.py`**: loads into SQLite using `database/schema.sql`, then one CTE query aggregates to one row per area (sales, customers, penetration, active dealers, delay metrics). Foreign keys are declared but not enforced (`PRAGMA foreign_keys` is off).
-4. **`src/opportunity_model.py`**: min-max normalizes to 0-100.
-   - Market potential = 0.30 density + 0.25 market size + 0.20 MIDC + 0.15 growth + 0.10 unit count
-   - Service score = 0.5 (100 - norm delay) + 0.5 (100 - norm response time)
-   - **Opportunity = 0.35 potential + 0.30 growth + 0.20 penetration gap + 0.15 service**
+4. **`src/opportunity_model.py`**: min-max normalizes every input to 0-100 across areas. The Opportunity Score measures the size of the prize; why an area underperforms is left to step 5.
+   - Market potential = 0.35 density + 0.30 market size + 0.25 MIDC + 0.10 unit count (no growth)
+   - Growth score = norm(YoY growth); penetration gap score = norm(100 - penetration)
+   - **Opportunity = 0.40 potential + 0.35 growth + 0.25 penetration gap score**
    - Tiers: High >= 75, Medium >= 50, else Low.
+   - `service_performance_score` = 0.5 (100 - norm delay) + 0.5 (100 - norm response time) is still exported for reference but is not in the composite.
 5. **`src/root_cause.py`**: threshold rules give each area a 0-100 severity for each gap. The highest one becomes `primary_root_cause` (tie-break priority: Distribution > Service > Demand). If the top severity is below `MIN_GAP_SEVERITY` (25), the area is labelled `Core Market (No Critical Gap)`.
 6. **`src/clustering.py`**: StandardScaler + KMeans (k=4, `random_state=42`) on 7 features. `name_clusters()` gives each cluster a unique segment name by comparing clusters with each other.
 7. Exports to `data/processed/`: `area_metrics`, `opportunity_scores`, `root_cause_summary`, `cluster_segments`, `dashboard_data` (the last two are identical).
@@ -37,21 +38,21 @@ The pipeline is deterministic: re-running `main.py` reproduces `data/raw/*.csv` 
 
 ## Current results
 
-| Rank | Taluka | Score | Primary root cause | Segment |
-|---:|---|---:|---|---|
-| 1 | Chakan | 86.1 | Core Market (No Critical Gap) | Mature Market Leaders |
-| 2 | Ranjangaon | 77.3 | Service Gap | High Untapped Opportunity |
-| 3 | Pimpri-Chinchwad | 71.0 | Core Market (No Critical Gap) | Mature Market Leaders |
-| 4 | Talegaon | 68.4 | Service Gap | Emerging Growth Markets |
-| 5 | Bhosari | 62.2 | Core Market (No Critical Gap) | Mature Market Leaders |
-| 6 | Shirur | 61.4 | Service Gap | High Untapped Opportunity |
-| 7 | Khed | 60.9 | Service Gap | Emerging Growth Markets |
-| 8 | Maval | 60.3 | Service Gap | Emerging Growth Markets |
-| 9 | Baramati | 55.9 | Service Gap | Emerging Growth Markets |
-| 10 | Mulshi | 45.7 | Demand Gap | Low Potential / Niche Markets |
-| 11 | Haveli | 40.2 | Service Gap | Low Potential / Niche Markets |
-| 12 | Purandar | 34.2 | Demand Gap | Low Potential / Niche Markets |
-| 13 | Daund | 29.5 | Demand Gap | Low Potential / Niche Markets |
+| Rank | Taluka | Score | Tier | Primary root cause | Segment |
+|---:|---|---:|---|---|---|
+| 1 | Ranjangaon | 90.9 | High | Service Gap | High Untapped Opportunity |
+| 2 | Shirur | 73.1 | Medium | Service Gap | High Untapped Opportunity |
+| 3 | Chakan | 66.2 | Medium | Core Market (No Critical Gap) | Mature Market Leaders |
+| 4 | Talegaon | 56.8 | Medium | Service Gap | Emerging Growth Markets |
+| 5 | Pimpri-Chinchwad | 50.8 | Medium | Core Market (No Critical Gap) | Mature Market Leaders |
+| 6 | Khed | 48.1 | Low | Service Gap | Emerging Growth Markets |
+| 7 | Maval | 48.0 | Low | Service Gap | Emerging Growth Markets |
+| 8 | Bhosari | 42.0 | Low | Core Market (No Critical Gap) | Mature Market Leaders |
+| 9 | Baramati | 41.5 | Low | Service Gap | Emerging Growth Markets |
+| 10 | Mulshi | 33.8 | Low | Demand Gap | Low Potential / Niche Markets |
+| 11 | Haveli | 27.0 | Low | Service Gap | Low Potential / Niche Markets |
+| 12 | Purandar | 22.9 | Low | Demand Gap | Low Potential / Niche Markets |
+| 13 | Daund | 15.8 | Low | Demand Gap | Low Potential / Niche Markets |
 
 Totals from the pipeline: sales **Rs 286.8 Cr**, 11,590 addressable units, 1,900 customers, 16.4% weighted penetration.
 
@@ -66,13 +67,12 @@ Totals from the pipeline: sales **Rs 286.8 Cr**, 11,590 addressable units, 1,900
 - **Time-reduction claims were overstated.** `reports/time_reduction_analysis.md` and the dashboard card called the 93.3% saving "verified/empirical", the automated steps summed to ~3.6 min but were totalled as "~10 mins", and the report claimed a refresh "under 2 seconds". The pipeline runtime is now measured (median 6.5 s end to end over 5 runs; ~3.6 s is library imports and 1.8 s is synthetic data generation). The manual baseline is labelled an estimate, and the ~93% figure is shown as the conservative scenario next to the hands-on-only ~97.6%.
 - **Documentation leftovers.** The README listed four notebooks and `src/market_analysis.py` that never existed (`notebooks/` is an empty placeholder) and used a `your-username` clone URL. The README and `project_documentation.md` diagrams used wrong file names (`feature_eng.py`, `opportunity_mod.py`), and the latter showed root-cause running before scoring. `tableau/workbook_spec.json` credited "Antigravity Data Analytics Team". Unused `matplotlib` and `seaborn` were removed from `requirements.txt`. The Tableau guide's quadrant reference lines were mislabelled as the median potential (actual 52.3) and regional average penetration (actual 15.1% mean, 16.4% weighted).
 - **Data generation integrity.** Ranjangaon's only dealer (D012) was randomly drawn `Inactive`, leaving the area with 0 active dealers while 392 orders still went through it. 271 transactions were dated before the customer's `customer_since`. 502 customers never ordered but still counted toward penetration. The generator docstring said ~750 customers (it creates 1,900), and seeding at import meant a second `main()` call in the same process produced different data. All five are fixed in `src/data_generation.py`. Rankings, root causes and segments were unchanged by the regeneration; scores moved by at most 0.4 points and total sales went from Rs 291.5 Cr to Rs 286.8 Cr.
+- **Scoring model.** Three problems in `src/opportunity_model.py`: growth was counted twice (15% inside market potential plus 30% on its own); the raw penetration gap only ranged 77-93, so its 20% weight added a near-constant ~17 points; and the service score raised the opportunity score, penalizing Ranjangaon and Shirur for the very service gap that makes them opportunities. Now growth enters once (0.35, the same effective weight as before), the penetration gap is normalized, and service is diagnosed by the root-cause engine instead of scored. Effect: Ranjangaon moved from #2 to #1 (90.9), Shirur from #6 to #2 (73.1), Chakan from #1 to #3 (66.2), Pimpri-Chinchwad #3 to #5 and Bhosari #5 to #8; root causes and segments are unchanged.
 - **Cluster naming bug.** The absolute rule `avg_sales > 100e6` matched almost every cluster (every area's sales are above Rs 60M), so 3 of the 4 K-Means clusters were all called "Mature Market Leaders", including Ranjangaon. "High Untapped Opportunity" was never used, and the "Cluster N:" prefixes did not match the real `cluster_id`. Names are now assigned relatively and are unique, without the misleading prefix.
 
-### Open: analysis logic
+### Open
 
-- **Growth is counted twice.** It is 15% of market potential and another 30% on its own, so its effective weight is about 35%.
-- **The penetration gap barely varies** (77-93), so its 20% weight hardly affects the ranking.
-- **Good service raises the opportunity score**, so Ranjangaon and Shirur are penalized for the very service gap that is supposed to make them opportunities. This may or may not be intended.
+- **Tier cutoffs (75 / 50) predate the normalized scoring.** Scores now spread from about 16 to 91, giving 1 High, 4 Medium and 8 Low areas (2 / 7 / 4 before). Khed (48.1) and Maval (48.0) sit just under the Medium cutoff. Whether to keep absolute cutoffs or switch to relative ones (e.g. terciles) is a business decision.
 - **K-Means on 13 rows with k=4** is thin; treat the segments as descriptive only.
 
 ## Conventions

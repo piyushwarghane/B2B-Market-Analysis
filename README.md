@@ -136,19 +136,19 @@ b2b_market_analysis/
 
 | Rank | Taluka | Opportunity Score | Category | Market Potential | Current Penetration | Primary Root Cause | Recommended Action |
 | ---: | :--- | ---: | :--- | ---: | ---: | :--- | :--- |
-| **1** | **Chakan** | **86.1** | High Opportunity | 85.4 | 21.4% | Core Market (No Critical Gap) | Defend the core: grow share of wallet & cross-sell to tier-1 auto plants. |
-| **2** | **Ranjangaon** | **77.3** | High Opportunity | 80.2 | **7.2%** | **Service Gap** | Establish local micro-warehouse in MIDC to solve 3.4-day delay. |
-| **3** | **Pimpri-Chinchwad**| **71.0** | Medium Opportunity| 89.6 | 22.7% | Core Market (No Critical Gap) | Optimize key enterprise retention & cross-sell automation kits. |
-| **4** | **Talegaon** | **68.4** | Medium Opportunity| 62.6 | 16.3% | Service Gap | Improve delivery fleet routing from Chakan hub. |
-| **5** | **Bhosari** | **62.2** | Medium Opportunity| 69.9 | 21.2% | Core Market (No Critical Gap) | Maintain dealer incentive program & upsell high-margin lines. |
-| **6** | **Shirur** | **61.4** | Medium Opportunity| 58.5 | **7.7%** | **Service Gap** | Partner with regional logistics provider for daily shuttles. |
-| **7** | **Khed** | **60.9** | Medium Opportunity| 49.7 | 16.2% | Service Gap | Target auto component units with bulk pricing contracts. |
-| **8** | **Maval** | **60.3** | Medium Opportunity| 52.3 | 16.0% | Service Gap | Expand product range to heavy fabrication units. |
-| **9** | **Baramati** | **55.9** | Medium Opportunity| 44.8 | 16.9% | Service Gap | Focus sales outreach on agro-processing & textile machinery. |
-| **10**| **Mulshi** | **45.7** | Low Opportunity | 15.0 | 12.2% | Demand Gap | Adopt key-account sales strategy rather than network expansion. |
-| **11**| **Haveli** | **40.2** | Low Opportunity | 17.6 | 13.8% | Service Gap | Maintain existing channel coverage without capital expansion. |
-| **12**| **Purandar** | **34.2** | Low Opportunity | 4.4 | 11.5% | Demand Gap | Serve via remote catalog orders and 3rd-party shipping. |
-| **13**| **Daund** | **29.5** | Low Opportunity | 0.8 | 13.1% | Demand Gap | Low macro demand density; maintain minimal direct sales. |
+| **1** | **Ranjangaon** | **90.9** | High Opportunity | 77.3 | **7.2%** | **Service Gap** | Establish local micro-warehouse in MIDC to solve 3.4-day delay. |
+| **2** | **Shirur** | **73.1** | Medium Opportunity | 56.6 | **7.7%** | **Service Gap** | Partner with regional logistics provider for daily shuttles. |
+| **3** | **Chakan** | **66.2** | Medium Opportunity | 85.8 | 21.4% | Core Market (No Critical Gap) | Defend the core: grow share of wallet & cross-sell to tier-1 auto plants. |
+| **4** | **Talegaon** | **56.8** | Medium Opportunity | 63.9 | 16.3% | Service Gap | Improve delivery fleet routing from Chakan hub. |
+| **5** | **Pimpri-Chinchwad** | **50.8** | Medium Opportunity | 100.0 | 22.7% | Core Market (No Critical Gap) | Optimize key enterprise retention & cross-sell automation kits. |
+| **6** | **Khed** | **48.1** | Low Opportunity | 50.8 | 16.2% | Service Gap | Target auto component units with bulk pricing contracts. |
+| **7** | **Maval** | **48.0** | Low Opportunity | 54.8 | 16.0% | Service Gap | Expand product range to heavy fabrication units. |
+| **8** | **Bhosari** | **42.0** | Low Opportunity | 78.5 | 21.2% | Core Market (No Critical Gap) | Maintain dealer incentive program & upsell high-margin lines. |
+| **9** | **Baramati** | **41.5** | Low Opportunity | 47.0 | 16.9% | Service Gap | Focus sales outreach on agro-processing & textile machinery. |
+| **10** | **Mulshi** | **33.8** | Low Opportunity | 11.3 | 12.2% | Demand Gap | Adopt key-account sales strategy rather than network expansion. |
+| **11** | **Haveli** | **27.0** | Low Opportunity | 17.6 | 13.8% | Service Gap | Maintain existing channel coverage without capital expansion. |
+| **12** | **Purandar** | **22.9** | Low Opportunity | 3.3 | 11.5% | Demand Gap | Serve via remote catalog orders and 3rd-party shipping. |
+| **13** | **Daund** | **15.8** | Low Opportunity | 0.9 | 13.1% | Demand Gap | Low macro demand density; maintain minimal direct sales. |
 
 ---
 
