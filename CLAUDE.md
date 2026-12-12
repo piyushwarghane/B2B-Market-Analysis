@@ -16,7 +16,7 @@ python main.py                      # full pipeline: regenerates data/raw, datab
 python -m src.opportunity_model     # run a single stage (each src module has a __main__ block)
 ```
 
-Open `dashboard/index.html` directly in a browser. There is no build step and there are no tests.
+Dashboard: run `python -m http.server 8000` from the repo root and open `http://localhost:8000/dashboard/`. It fetches `../data/processed/dashboard_data.csv` at load time. Opened via `file://` the fetch is blocked, so it shows a notice with a manual file picker. There is no build step and there are no tests; the CSV parser in `dashboard/app.js` is exported for Node (`require('./dashboard/app.js')`).
 
 The pipeline is deterministic: re-running `main.py` reproduces `data/raw/*.csv` byte-for-byte. `database/b2b_analytics.db` is git-ignored and rebuilt on every run.
 
@@ -33,6 +33,7 @@ The pipeline is deterministic: re-running `main.py` reproduces `data/raw/*.csv` 
 5. **`src/root_cause.py`**: threshold rules give each area a 0-100 severity for each gap. The highest one becomes `primary_root_cause` (tie-break priority: Distribution > Service > Demand). If the top severity is below `MIN_GAP_SEVERITY` (25), the area is labelled `Core Market (No Critical Gap)`.
 6. **`src/clustering.py`**: StandardScaler + KMeans (k=4, `random_state=42`) on 7 features. `name_clusters()` gives each cluster a unique segment name by comparing clusters with each other.
 7. Exports to `data/processed/`: `area_metrics`, `opportunity_scores`, `root_cause_summary`, `cluster_segments`, `dashboard_data` (the last two are identical).
+8. **`dashboard/`** (`index.html`, `app.js`, `styles.css`): loads `dashboard_data.csv` and derives everything from it: KPIs, the potential-vs-penetration scatter chart (Chart.js 4.4.1, pinned), the ranking table, filters (root-cause options are built from the data), and the drill-down card. Any column listed in `REQUIRED_FIELDS` in `app.js` must stay in the pipeline export.
 
 ## Current results
 
@@ -59,6 +60,8 @@ Totals from the pipeline: sales **Rs 291.5 Cr**, 11,590 addressable units, 1,900
 ### Fixed
 
 - **Root-cause tie-break bug.** Chakan and Pimpri-Chinchwad scored 0 on all three gaps. The "Market Optimized" branch required penetration > 50%, which no area reaches (max 22.7%), so they fell through to the first dict key and were labelled "Distribution Gap". Chakan's text said "severe channel under-coverage with only 7 dealer(s)", even though 7 is tied for the most of any area. Now any area whose top severity is < 25 is labelled `Core Market (No Critical Gap)`; Bhosari (top severity 20) joins that group as well.
+- **Dashboard did not use the pipeline output.** `dashboard/app.js` used to hardcode every figure, and they had drifted (e.g. total sales Rs 68.4 Cr vs Rs 291.5 Cr actual; Chakan Rs 12.8 Cr vs Rs 48.8 Cr; Ranjangaon 4.2 days / 64.5 h / 1 dealer vs 3.5 days / 66.5 h / 0 dealers; made-up gap scores and recommendations). It now loads `dashboard_data.csv`. Also fixed: the filters update the chart as well as the table, the root-cause filter includes `Core Market`, Chart.js is pinned, and CSV text is HTML-escaped.
+- **Dashboard froze the browser tab.** The chart was `responsive` with `maintainAspectRatio: false` but sat directly in a card whose height depended on the canvas, so Chart.js and the card kept resizing each other until the renderer locked up. The canvas now sits in a fixed-height `.chart-container`.
 - **Cluster naming bug.** The absolute rule `avg_sales > 100e6` matched almost every cluster (area sales are Rs 90-626M), so 3 of the 4 K-Means clusters were all called "Mature Market Leaders", including Ranjangaon. "High Untapped Opportunity" was never used, and the "Cluster N:" prefixes did not match the real `cluster_id`. Names are now assigned relatively and are unique, without the misleading prefix.
 
 ### Open: analysis logic
@@ -70,27 +73,11 @@ Totals from the pipeline: sales **Rs 291.5 Cr**, 11,590 addressable units, 1,900
 - **Data integrity:** 271 transactions are dated before the customer's `customer_since`; 502 customers have no transactions but still count toward penetration; the generator docstring says ~750 customers but it creates 1,900.
 - **K-Means on 13 rows with k=4** is thin; treat the segments as descriptive only.
 
-### Open: dashboard does not use the pipeline output
-
-`dashboard/app.js` hardcodes its data instead of reading `data/processed/dashboard_data.csv`, and the values have drifted:
-
-| Metric | Dashboard / reports | Pipeline |
-|---|---|---|
-| Total sales KPI | Rs 68.4 Cr | Rs 291.5 Cr |
-| Chakan sales | Rs 12.8 Cr | Rs 48.8 Cr |
-| Pimpri-Chinchwad sales | Rs 16.2 Cr | Rs 62.6 Cr |
-| Ranjangaon delay / response | 4.2 days / 64.5 h | 3.5 days / 66.5 h |
-| Ranjangaon active dealers | 1 | 0 |
-| Addressable units | 11,670 | 11,590 |
-| Root causes / clusters | pre-fix labels (e.g. Chakan "Distribution Gap", every non-low area "Cluster 0") | see table above |
-
-The `gapScore` values and per-area recommendations in `app.js` are made up, not pipeline output. The filters update the table but not the chart, and the "Primary Bottleneck" filter has no `Core Market` option. Chart.js loads from a CDN without a pinned version.
-
 ### Open: documentation
 
 - The README lists `notebooks/*.ipynb` and `src/market_analysis.py`; neither exists (`notebooks/` holds only `.gitkeep`).
 - `reports/time_reduction_analysis.md` calls the 93.3% saving "verified/empirical", but it is an estimate. Its automated steps add up to ~3.5 minutes, while the total is given as "~10 mins". It also cites a "~40%+" figure.
-- `reports/business_recommendations.md` uses the stale dashboard figures (Rs 12.8 Cr, 4.2 days, 1 dealer) and frames Chakan's issue as distribution.
+- `reports/business_recommendations.md` still quotes old hand-entered figures (Chakan Rs 12.8 Cr, Ranjangaon 4.2 days delay and 1 dealer); the pipeline gives Rs 48.8 Cr, 3.5 days and 0 active dealers. `business_recommendations.md` also frames Chakan's issue as distribution.
 - `reports/project_documentation.md` architecture diagram shows the root-cause step before scoring; the code runs scoring first.
 - `tableau/workbook_spec.json` has `"author": "Antigravity Data Analytics Team"`, a leftover from the tool that generated it. The README clone URL still says `your-username`.
 - `matplotlib` and `seaborn` are in `requirements.txt` but never imported.

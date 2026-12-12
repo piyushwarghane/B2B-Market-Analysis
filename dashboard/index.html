@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Regional B2B Market Penetration & Opportunity Scoring Dashboard</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <!-- Header -->
@@ -14,35 +14,50 @@
       <h1>Regional B2B Market Analytics & Opportunity Scoring</h1>
       <p>Industrial Sales Penetration, Opportunity Model & Root-Cause Diagnostics | Pune Region, Maharashtra</p>
     </div>
-    <div class="badge-tag">⚡ Live Executive Dashboard</div>
+    <div class="badge-tag" id="data-source">Loading pipeline data…</div>
+  </div>
+
+  <!-- Shown only when dashboard_data.csv cannot be fetched (e.g. page opened via file://) -->
+  <div class="load-notice" id="load-notice" hidden>
+    <strong>Could not load the pipeline output automatically.</strong>
+    <p id="load-notice-reason"></p>
+    <p>
+      Browsers block a page opened by double-click from reading other local files. Either serve the repository root
+      (<code>python -m http.server 8000</code>, then open <code>http://localhost:8000/dashboard/</code>),
+      or choose the file manually:
+    </p>
+    <label class="file-button">
+      Choose data/processed/dashboard_data.csv
+      <input type="file" id="csv-file-input" accept=".csv,text/csv">
+    </label>
   </div>
 
   <!-- KPI Grid -->
   <div class="kpi-grid">
     <div class="kpi-card">
       <div class="kpi-label">Total Regional B2B Sales</div>
-      <div class="kpi-value" id="kpi-sales">₹68.4 Cr</div>
-      <div class="kpi-subtext">8,500+ Transactions</div>
+      <div class="kpi-value" id="kpi-sales">—</div>
+      <div class="kpi-subtext" id="kpi-sales-sub">&nbsp;</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Addressable Industrial Units</div>
-      <div class="kpi-value" id="kpi-units">11,670</div>
-      <div class="kpi-subtext">Across 13 Pune Talukas</div>
+      <div class="kpi-value" id="kpi-units">—</div>
+      <div class="kpi-subtext" id="kpi-units-sub">&nbsp;</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Active Customer Accounts</div>
-      <div class="kpi-value" id="kpi-customers">1,900</div>
+      <div class="kpi-value" id="kpi-customers">—</div>
       <div class="kpi-subtext">B2B Enterprise Accounts</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Avg Regional Penetration</div>
-      <div class="kpi-value" id="kpi-penetration">16.3%</div>
-      <div class="kpi-subtext">83.7% Untapped Gap</div>
+      <div class="kpi-label">Regional Penetration</div>
+      <div class="kpi-value" id="kpi-penetration">—</div>
+      <div class="kpi-subtext" id="kpi-penetration-sub">&nbsp;</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">High Opportunity Areas</div>
-      <div class="kpi-value" id="kpi-high-opp" style="color: var(--accent-emerald);">2 Areas</div>
-      <div class="kpi-subtext">Ranjangaon & Chakan</div>
+      <div class="kpi-value" id="kpi-high-opp" style="color: var(--accent-emerald);">—</div>
+      <div class="kpi-subtext" id="kpi-high-opp-sub">&nbsp;</div>
     </div>
   </div>
 
@@ -61,9 +76,7 @@
       <label for="filter-gap">Primary Bottleneck</label>
       <select id="filter-gap">
         <option value="All">All Root Causes</option>
-        <option value="Distribution Gap">Distribution Gap</option>
-        <option value="Service Gap">Service Gap</option>
-        <option value="Demand Gap">Demand Gap</option>
+        <!-- Populated from the root causes present in dashboard_data.csv -->
       </select>
     </div>
   </div>
@@ -74,9 +87,12 @@
     <div class="card">
       <div class="card-title">
         <span>Market Potential vs Current Penetration Matrix</span>
-        <span style="font-size:0.8rem; color:var(--text-muted);">4-Quadrant Prioritization</span>
+        <span style="font-size:0.8rem; color:var(--text-muted);">Click a point to drill down</span>
       </div>
-      <canvas id="matrixChart" height="280"></canvas>
+      <!-- Fixed-height wrapper: Chart.js sizes the canvas to its parent, so the parent must not grow with it -->
+      <div class="chart-container">
+        <canvas id="matrixChart"></canvas>
+      </div>
     </div>
 
     <!-- Opportunity Score Ranking Table -->
@@ -110,7 +126,7 @@
         <span id="detail-selected-area" style="color:var(--accent-blue); font-weight:700;">Select an area</span>
       </div>
       <div id="detail-content">
-        <p style="color:var(--text-muted); font-size:0.9rem;">Click on any row in the Opportunity table above to view deep-dive root cause diagnostics.</p>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Click any row in the ranking table or any point on the matrix to view root-cause diagnostics.</p>
       </div>
     </div>
 

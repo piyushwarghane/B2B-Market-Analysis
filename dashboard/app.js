@@ -1,161 +1,329 @@
-// Interactive App Logic for B2B Pune Market Analytics Dashboard
+// Interactive App Logic for B2B Pune Market Analytics Dashboard.
+// All figures come from the pipeline output data/processed/dashboard_data.csv
+// (written by `python main.py`); nothing area-specific is hardcoded here.
 
-const areaData = [
-  { rank: 1, area_id: 'A001', taluka: 'Chakan', area_name: 'Chakan MIDC Phase 1-4', score: 86.13, category: 'High Opportunity', potential: 85.40, penetration: 21.38, sales: 128400000, gap: 'Distribution Gap', gapScore: 50.0, delayDays: 0.1, responseHrs: 7.2, dealers: 7, rec: 'Expand authorized dealer network, onboard 2+ local tier-1 distributors, and establish a local stocking hub.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 2, area_id: 'A003', taluka: 'Ranjangaon', area_name: 'Ranjangaon MIDC Industrial Hub', score: 76.96, category: 'High Opportunity', potential: 80.21, penetration: 7.20, sales: 48500000, gap: 'Service Gap', gapScore: 80.0, delayDays: 4.2, responseHrs: 64.5, dealers: 1, rec: 'Establish a localized regional micro-warehouse in Ranjangaon MIDC, enforce SLA performance penalties, and optimize dispatch logistics.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 3, area_id: 'A004', taluka: 'Pimpri-Chinchwad', area_name: 'PCPMC Auto Hub', score: 71.08, category: 'Medium Opportunity', potential: 89.63, penetration: 22.70, sales: 162000000, gap: 'Distribution Gap', gapScore: 30.0, delayDays: 0.2, responseHrs: 8.1, dealers: 6, rec: 'Optimize key enterprise customer retention and incentivize dealer expansion into high-tier automotive suppliers.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 4, area_id: 'A002', taluka: 'Talegaon', area_name: 'Talegaon Industrial Area', score: 68.58, category: 'Medium Opportunity', potential: 62.55, penetration: 16.30, sales: 54000000, gap: 'Service Gap', gapScore: 45.0, delayDays: 1.8, responseHrs: 24.0, dealers: 3, rec: 'Improve delivery fleet routing from Chakan hub and increase buffer stock for fast-moving bearings and motors.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 5, area_id: 'A005', taluka: 'Bhosari', area_name: 'Bhosari Industrial Estate', score: 62.18, category: 'Medium Opportunity', potential: 69.88, penetration: 21.21, sales: 98000000, gap: 'Service Gap', gapScore: 25.0, delayDays: 0.3, responseHrs: 9.5, dealers: 5, rec: 'Maintain current strong dealer incentive program while cross-selling automation and safety gear product categories.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 6, area_id: 'A006', taluka: 'Shirur', area_name: 'Shirur Industrial Zone', score: 61.39, category: 'Medium Opportunity', potential: 58.53, penetration: 7.65, sales: 29500000, gap: 'Service Gap', gapScore: 70.0, delayDays: 3.8, responseHrs: 52.0, dealers: 1, rec: 'Partner with regional logistics providers to solve Shirur delivery bottleneck and recruit an additional direct dealer.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 7, area_id: 'A009', taluka: 'Khed', area_name: 'Khed Auto Component Cluster', score: 60.98, category: 'Medium Opportunity', potential: 49.67, penetration: 16.20, sales: 38200000, gap: 'Service Gap', gapScore: 35.0, delayDays: 1.4, responseHrs: 21.5, dealers: 3, rec: 'Target mid-sized metal fabrication units with customized bulk pricing contracts.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 8, area_id: 'A013', taluka: 'Maval', area_name: 'Maval Heavy Fabrication Corridor', score: 60.41, category: 'Medium Opportunity', potential: 52.31, penetration: 16.03, sales: 41000000, gap: 'Service Gap', gapScore: 40.0, delayDays: 1.6, responseHrs: 22.0, dealers: 3, rec: 'Expand product range offering heavy-duty hydraulic pumps and helical gearboxes to heavy fabrication plants.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 9, area_id: 'A007', taluka: 'Baramati', area_name: 'Baramati High-Tech MIDC', score: 56.04, category: 'Medium Opportunity', potential: 44.78, penetration: 16.92, sales: 31000000, gap: 'Service Gap', gapScore: 30.0, delayDays: 1.2, responseHrs: 18.0, dealers: 2, rec: 'Focus sales outreach on agro-processing and textile machinery manufacturers.', cluster: 'Cluster 0: Mature Market Leaders' },
-  { rank: 10, area_id: 'A011', taluka: 'Mulshi', area_name: 'Mulshi Light Manufacturing Zone', score: 45.59, category: 'Low Opportunity', potential: 15.02, penetration: 12.24, sales: 18500000, gap: 'Demand Gap', gapScore: 65.0, delayDays: 0.8, responseHrs: 16.0, dealers: 1, rec: 'Adopt a targeted key-account sales strategy rather than broad distribution expansion.', cluster: 'Cluster 3: Low Potential / Niche Markets' },
-  { rank: 11, area_id: 'A010', taluka: 'Haveli', area_name: 'Haveli Engineering Belt', score: 40.16, category: 'Low Opportunity', potential: 17.56, penetration: 13.79, sales: 21000000, gap: 'Service Gap', gapScore: 45.0, delayDays: 1.1, responseHrs: 19.5, dealers: 2, rec: 'Maintain existing channel coverage without capital-intensive logistics investments.', cluster: 'Cluster 3: Low Potential / Niche Markets' },
-  { rank: 12, area_id: 'A012', taluka: 'Purandar', area_name: 'Purandar Agri & Industrial Park', score: 34.56, category: 'Low Opportunity', potential: 4.37, penetration: 11.54, sales: 12400000, gap: 'Demand Gap', gapScore: 80.0, delayDays: 0.9, responseHrs: 17.0, dealers: 1, rec: 'Serve via remote catalog orders and third-party delivery.', cluster: 'Cluster 3: Low Potential / Niche Markets' },
-  { rank: 13, area_id: 'A008', taluka: 'Daund', area_name: 'Daund Logistics & Industrial Belt', score: 29.78, category: 'Low Opportunity', potential: 0.76, penetration: 13.10, sales: 14200000, gap: 'Demand Gap', gapScore: 85.0, delayDays: 0.7, responseHrs: 15.0, dealers: 1, rec: 'Low macro demand density; maintain minimal direct sales coverage.', cluster: 'Cluster 3: Low Potential / Niche Markets' }
+const DATA_URL = '../data/processed/dashboard_data.csv';
+
+// Columns kept as text; every other column is parsed as a number.
+const TEXT_FIELDS = new Set([
+  'area_id', 'district', 'taluka', 'area_name', 'opportunity_category',
+  'primary_root_cause', 'root_cause_details', 'recommended_action', 'cluster_segment'
+]);
+
+const REQUIRED_FIELDS = [
+  'area_id', 'taluka', 'area_name', 'opportunity_rank', 'opportunity_score', 'opportunity_category',
+  'market_potential_score', 'current_penetration_rate', 'penetration_gap', 'total_sales',
+  'total_transactions', 'active_customers', 'estimated_industrial_units', 'dealer_count',
+  'avg_delivery_delay_days', 'avg_response_time_hours', 'service_delay_pct',
+  'demand_gap_score', 'distribution_gap_score', 'service_gap_score',
+  'primary_root_cause', 'root_cause_details', 'recommended_action', 'cluster_segment'
 ];
 
-let matrixChart;
+const CATEGORY_COLORS = {
+  'High Opportunity': '#34d399',
+  'Medium Opportunity': '#fbbf24',
+  'Low Opportunity': '#f43f5e'
+};
 
-document.addEventListener('DOMContentLoaded', () => {
-  renderTable(areaData);
-  initMatrixChart(areaData);
+let areaData = [];
+let matrixChart = null;
+let selectedAreaId = null;
 
-  // Auto-select top opportunity area (Ranjangaon or Chakan) for detail card
-  selectArea('A003');
+if (typeof document !== 'undefined') {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('filter-category').addEventListener('change', applyFilters);
+    document.getElementById('filter-gap').addEventListener('change', applyFilters);
+    document.getElementById('csv-file-input').addEventListener('change', loadFromFilePicker);
+    loadFromUrl();
+  });
+}
 
-  // Event Listeners
-  document.getElementById('filter-category').addEventListener('change', filterData);
-  document.getElementById('filter-gap').addEventListener('change', filterData);
-});
+// ---------------------------------------------------------------------------
+// Data loading
+// ---------------------------------------------------------------------------
+
+async function loadFromUrl() {
+  try {
+    const res = await fetch(DATA_URL, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} while fetching ${DATA_URL}`);
+    initDashboard(await res.text(), 'dashboard_data.csv');
+  } catch (err) {
+    // Opening index.html via file:// blocks fetch(); offer the manual file picker instead.
+    showLoadNotice(err);
+  }
+}
+
+async function loadFromFilePicker(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    initDashboard(await file.text(), `${file.name} (uploaded)`);
+  } catch (err) {
+    showLoadNotice(err);
+  }
+}
+
+function showLoadNotice(err) {
+  document.getElementById('load-notice-reason').textContent = `Reason: ${err.message}`;
+  document.getElementById('load-notice').hidden = false;
+  document.getElementById('data-source').textContent = 'No data loaded';
+}
+
+// Minimal RFC 4180 parser: handles quoted fields, embedded commas, "" escapes, CRLF/LF.
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  if (field !== '' || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+
+  const nonEmpty = rows.filter((r) => !(r.length === 1 && r[0] === ''));
+  if (nonEmpty.length < 2) throw new Error('CSV has no data rows.');
+  const [header, ...body] = nonEmpty;
+  return { header, records: body.map((r) => Object.fromEntries(header.map((h, j) => [h, r[j] ?? '']))) };
+}
+
+function toRecord(raw) {
+  const rec = {};
+  for (const [key, value] of Object.entries(raw)) {
+    rec[key] = TEXT_FIELDS.has(key) ? value : Number(value);
+  }
+  return rec;
+}
+
+function initDashboard(csvText, sourceLabel) {
+  const { header, records } = parseCSV(csvText);
+  const missing = REQUIRED_FIELDS.filter((f) => !header.includes(f));
+  if (missing.length) throw new Error(`CSV is missing columns: ${missing.join(', ')}. Re-run python main.py.`);
+
+  areaData = records.map(toRecord).sort((a, b) => a.opportunity_rank - b.opportunity_rank);
+
+  document.getElementById('load-notice').hidden = true;
+  document.getElementById('data-source').textContent = `Data: ${sourceLabel} · ${areaData.length} areas`;
+
+  renderKpis(areaData);
+  populateGapFilter(areaData);
+  applyFilters();
+
+  // Focus the top-ranked untapped market, falling back to the #1 area.
+  const focus = areaData.find((a) => a.cluster_segment === 'High Untapped Opportunity') || areaData[0];
+  selectArea(focus.area_id);
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const sum = (rows, key) => rows.reduce((acc, r) => acc + r[key], 0);
+const fmtInt = (n) => Math.round(n).toLocaleString('en-IN');
+const fmtCrore = (n) => `₹${(n / 1e7).toLocaleString('en-IN', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} Cr`;
+
+function renderKpis(data) {
+  const totalUnits = sum(data, 'estimated_industrial_units');
+  const totalCustomers = sum(data, 'active_customers');
+  const penetration = totalUnits ? (totalCustomers / totalUnits) * 100 : 0;
+  const highOpp = data.filter((a) => a.opportunity_category === 'High Opportunity');
+
+  document.getElementById('kpi-sales').textContent = fmtCrore(sum(data, 'total_sales'));
+  document.getElementById('kpi-sales-sub').textContent = `${fmtInt(sum(data, 'total_transactions'))} Transactions`;
+  document.getElementById('kpi-units').textContent = fmtInt(totalUnits);
+  document.getElementById('kpi-units-sub').textContent = `Across ${data.length} Pune Talukas`;
+  document.getElementById('kpi-customers').textContent = fmtInt(totalCustomers);
+  document.getElementById('kpi-penetration').textContent = `${penetration.toFixed(1)}%`;
+  document.getElementById('kpi-penetration-sub').textContent = `${(100 - penetration).toFixed(1)}% Untapped Gap`;
+  document.getElementById('kpi-high-opp').textContent = `${highOpp.length} Area${highOpp.length === 1 ? '' : 's'}`;
+  document.getElementById('kpi-high-opp-sub').textContent = highOpp.length
+    ? highOpp.map((a) => a.taluka).join(' & ')
+    : 'None at score ≥ 75';
+}
+
+function populateGapFilter(data) {
+  const select = document.getElementById('filter-gap');
+  const current = select.value;
+  const gaps = [...new Set(data.map((a) => a.primary_root_cause))].sort();
+  select.innerHTML = '<option value="All">All Root Causes</option>' +
+    gaps.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+  select.value = gaps.includes(current) ? current : 'All';
+}
+
+function applyFilters() {
+  const catFilter = document.getElementById('filter-category').value;
+  const gapFilter = document.getElementById('filter-gap').value;
+
+  const filtered = areaData.filter((row) =>
+    (catFilter === 'All' || row.opportunity_category === catFilter) &&
+    (gapFilter === 'All' || row.primary_root_cause === gapFilter)
+  );
+
+  renderTable(filtered);
+  renderChart(filtered);
+}
+
+function categoryClass(category) {
+  if (category === 'High Opportunity') return 'status-high';
+  if (category === 'Medium Opportunity') return 'status-medium';
+  return 'status-low';
+}
 
 function renderTable(data) {
   const tbody = document.getElementById('table-body');
   tbody.innerHTML = '';
 
+  if (!data.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No areas match the selected filters.</td></tr>';
+    return;
+  }
+
   data.forEach((row) => {
     const tr = document.createElement('tr');
-    tr.onclick = () => selectArea(row.area_id);
-
-    let catClass = 'status-low';
-    if (row.category === 'High Opportunity') catClass = 'status-high';
-    else if (row.category === 'Medium Opportunity') catClass = 'status-medium';
+    tr.dataset.areaId = row.area_id;
+    tr.tabIndex = 0;
+    tr.classList.toggle('selected', row.area_id === selectedAreaId);
+    tr.addEventListener('click', () => selectArea(row.area_id));
+    tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') selectArea(row.area_id); });
 
     tr.innerHTML = `
-      <td><strong>#${row.rank}</strong></td>
-      <td><strong>${row.taluka}</strong></td>
-      <td><strong>${row.score.toFixed(1)}</strong></td>
-      <td><span class="status-badge ${catClass}">${row.category}</span></td>
-      <td>${row.penetration.toFixed(1)}%</td>
-      <td><span class="gap-badge">${row.gap}</span></td>
+      <td><strong>#${row.opportunity_rank}</strong></td>
+      <td><strong>${escapeHtml(row.taluka)}</strong></td>
+      <td><strong>${row.opportunity_score.toFixed(1)}</strong></td>
+      <td><span class="status-badge ${categoryClass(row.opportunity_category)}">${escapeHtml(row.opportunity_category)}</span></td>
+      <td>${row.current_penetration_rate.toFixed(1)}%</td>
+      <td><span class="gap-badge">${escapeHtml(row.primary_root_cause)}</span></td>
     `;
     tbody.appendChild(tr);
   });
 }
 
-function filterData() {
-  const catFilter = document.getElementById('filter-category').value;
-  const gapFilter = document.getElementById('filter-gap').value;
-
-  const filtered = areaData.filter((row) => {
-    const matchCat = catFilter === 'All' || row.category === catFilter;
-    const matchGap = gapFilter === 'All' || row.gap === gapFilter;
-    return matchCat && matchGap;
-  });
-
-  renderTable(filtered);
+function metricRow(label, valueHtml, color) {
+  const style = color ? ` style="color:${color};"` : '';
+  return `
+    <div class="detail-metric">
+      <span style="color:var(--text-muted);">${label}</span>
+      <strong${style}>${valueHtml}</strong>
+    </div>`;
 }
 
 function selectArea(areaId) {
   const item = areaData.find((a) => a.area_id === areaId);
   if (!item) return;
+  selectedAreaId = areaId;
 
-  document.getElementById('detail-selected-area').innerText = `${item.taluka} (${item.area_id})`;
+  document.querySelectorAll('#table-body tr').forEach((tr) => {
+    tr.classList.toggle('selected', tr.dataset.areaId === areaId);
+  });
 
-  const detailContent = document.getElementById('detail-content');
-  detailContent.innerHTML = `
+  document.getElementById('detail-selected-area').textContent = `${item.taluka} (${item.area_id})`;
+
+  const severity = (v) => `${v.toFixed(0)} / 100`;
+  document.getElementById('detail-content').innerHTML = `
     <div class="detail-box">
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Industrial Hub Name:</span>
-        <strong>${item.area_name}</strong>
-      </div>
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Opportunity Score & Tier:</span>
-        <strong style="color:var(--accent-blue);">${item.score.toFixed(1)} / 100 (${item.category})</strong>
-      </div>
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Market Potential Score:</span>
-        <strong>${item.potential.toFixed(1)} / 100</strong>
-      </div>
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Current Market Penetration:</span>
-        <strong style="color: ${item.penetration < 10 ? 'var(--accent-rose)' : 'var(--accent-emerald)'};">${item.penetration.toFixed(1)}% (Gap: ${(100 - item.penetration).toFixed(1)}%)</strong>
-      </div>
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Active Dealer Network:</span>
-        <strong>${item.dealers} active dealer(s)</strong>
-      </div>
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Avg Delivery Delay:</span>
-        <strong style="color:${item.delayDays > 2 ? 'var(--accent-rose)' : 'var(--text-main)'};">${item.delayDays.toFixed(1)} days</strong>
-      </div>
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Avg Service Response Time:</span>
-        <strong>${item.responseHrs.toFixed(1)} hours</strong>
-      </div>
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Primary Root Cause Bottleneck:</span>
-        <strong style="color:var(--accent-purple);">${item.gap}</strong>
-      </div>
-      <div class="detail-metric">
-        <span style="color:var(--text-muted);">Scikit-Learn ML Cluster:</span>
-        <strong>${item.cluster}</strong>
-      </div>
+      ${metricRow('Industrial Hub Name:', escapeHtml(item.area_name))}
+      ${metricRow('Opportunity Score & Tier:', `${item.opportunity_score.toFixed(1)} / 100 (${escapeHtml(item.opportunity_category)}) · Rank #${item.opportunity_rank}`, 'var(--accent-blue)')}
+      ${metricRow('Market Potential Score:', `${item.market_potential_score.toFixed(1)} / 100`)}
+      ${metricRow('Current Market Penetration:', `${item.current_penetration_rate.toFixed(1)}% (Gap: ${item.penetration_gap.toFixed(1)}%)`,
+        item.current_penetration_rate < 10 ? 'var(--accent-rose)' : 'var(--accent-emerald)')}
+      ${metricRow('Total Sales:', `${fmtCrore(item.total_sales)} · ${fmtInt(item.active_customers)} customers`)}
+      ${metricRow('Active Dealer Network:', `${item.dealer_count} active dealer(s)`, item.dealer_count === 0 ? 'var(--accent-rose)' : null)}
+      ${metricRow('Avg Delivery Delay:', `${item.avg_delivery_delay_days.toFixed(1)} days (${item.service_delay_pct.toFixed(1)}% of orders late)`,
+        item.avg_delivery_delay_days > 2 ? 'var(--accent-rose)' : null)}
+      ${metricRow('Avg Service Response Time:', `${item.avg_response_time_hours.toFixed(1)} hours`)}
+      ${metricRow('Gap Severity (Demand / Distribution / Service):',
+        `${severity(item.demand_gap_score)} · ${severity(item.distribution_gap_score)} · ${severity(item.service_gap_score)}`)}
+      ${metricRow('Primary Root Cause:', escapeHtml(item.primary_root_cause), 'var(--accent-purple)')}
+      ${metricRow('Scikit-Learn ML Segment:', escapeHtml(item.cluster_segment))}
     </div>
     <div class="recommendation-banner">
+      <strong>Diagnosis:</strong> ${escapeHtml(item.root_cause_details)}<br><br>
       <strong>🎯 Strategic Business Recommendation:</strong><br>
-      ${item.rec}
+      ${escapeHtml(item.recommended_action)}
     </div>
   `;
 }
 
-function initMatrixChart(data) {
-  const ctx = document.getElementById('matrixChart').getContext('2d');
-
+function renderChart(data) {
   const points = data.map((d) => ({
-    x: d.potential,
-    y: d.penetration,
+    x: d.market_potential_score,
+    y: d.current_penetration_rate,
     label: d.taluka,
-    score: d.score
+    score: d.opportunity_score,
+    area_id: d.area_id
   }));
+  const colors = data.map((d) => CATEGORY_COLORS[d.opportunity_category] || '#94a3b8');
 
+  // Y-axis sized from all areas (not the filtered subset) so the scale stays stable.
+  const maxPen = Math.max(...areaData.map((d) => d.current_penetration_rate), 0);
+  const yMax = Math.max(10, Math.ceil(maxPen / 5) * 5 + 5);
+
+  if (matrixChart) {
+    matrixChart.data.datasets[0].data = points;
+    matrixChart.data.datasets[0].backgroundColor = colors;
+    matrixChart.options.scales.y.max = yMax;
+    matrixChart.update();
+    return;
+  }
+
+  const ctx = document.getElementById('matrixChart').getContext('2d');
   matrixChart = new Chart(ctx, {
     type: 'scatter',
     data: {
-      datasets: [
-        {
-          label: 'Pune Industrial Areas',
-          data: points,
-          backgroundColor: (ctx) => {
-            const val = ctx.raw ? ctx.raw.score : 50;
-            if (val >= 75) return '#34d399';
-            if (val >= 50) return '#fbbf24';
-            return '#f43f5e';
-          },
-          pointRadius: 10,
-          pointHoverRadius: 14
-        }
-      ]
+      datasets: [{
+        label: 'Pune Industrial Areas',
+        data: points,
+        backgroundColor: colors,
+        pointRadius: 10,
+        pointHoverRadius: 14
+      }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      onClick: (_evt, elements) => {
+        if (elements.length) selectArea(matrixChart.data.datasets[0].data[elements[0].index].area_id);
+      },
       plugins: {
+        legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (ctx) => {
-              const p = ctx.raw;
+            label: (c) => {
+              const p = c.raw;
               return `${p.label}: Potential ${p.x.toFixed(1)}, Penetration ${p.y.toFixed(1)}% (Opp Score: ${p.score.toFixed(1)})`;
             }
           }
@@ -174,9 +342,12 @@ function initMatrixChart(data) {
           grid: { color: 'rgba(255, 255, 255, 0.1)' },
           ticks: { color: '#94a3b8' },
           min: 0,
-          max: 30
+          max: yMax
         }
       }
     }
   });
 }
+
+// Exposed for Node-based testing; no effect in the browser.
+if (typeof module !== 'undefined') module.exports = { parseCSV, toRecord };

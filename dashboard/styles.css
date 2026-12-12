@@ -283,3 +283,67 @@ tr:hover {
   font-weight: 800;
   margin: 8px 0;
 }
+
+/* Selected / keyboard-focused table row */
+tr.selected {
+  background: rgba(56, 189, 248, 0.12);
+  box-shadow: inset 3px 0 0 var(--accent-blue);
+}
+
+tr:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: -2px;
+}
+
+.empty-row td {
+  color: var(--text-muted);
+  text-align: center;
+  cursor: default;
+}
+
+/* Data-load fallback notice */
+.load-notice {
+  background: rgba(244, 63, 94, 0.08);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.load-notice p {
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.load-notice code {
+  background: rgba(15, 23, 42, 0.8);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--text-main);
+}
+
+.file-button {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--accent-blue);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-button input {
+  display: none;
+}
+
+/* Chart.js responsive charts need a parent with a fixed height, otherwise the
+   canvas and its card keep resizing each other in an endless loop. */
+.chart-container {
+  position: relative;
+  height: 340px;
+  width: 100%;
+}

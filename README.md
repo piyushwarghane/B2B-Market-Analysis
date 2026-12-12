@@ -141,7 +141,7 @@ b2b_market_analysis/
 | Rank | Taluka | Opportunity Score | Category | Market Potential | Current Penetration | Primary Root Cause | Recommended Action |
 | ---: | :--- | ---: | :--- | ---: | ---: | :--- | :--- |
 | **1** | **Chakan** | **86.1** | High Opportunity | 85.4 | 21.4% | Core Market (No Critical Gap) | Defend the core: grow share of wallet & cross-sell to tier-1 auto plants. |
-| **2** | **Ranjangaon** | **77.0** | High Opportunity | 80.2 | **7.2%** | **Service Gap** | Establish local micro-warehouse in MIDC to solve 4.2-day delay. |
+| **2** | **Ranjangaon** | **77.0** | High Opportunity | 80.2 | **7.2%** | **Service Gap** | Establish local micro-warehouse in MIDC to solve 3.5-day delay. |
 | **3** | **Pimpri-Chinchwad**| **71.1** | Medium Opportunity| 89.6 | 22.7% | Core Market (No Critical Gap) | Optimize key enterprise retention & cross-sell automation kits. |
 | **4** | **Talegaon** | **68.6** | Medium Opportunity| 62.6 | 16.3% | Service Gap | Improve delivery fleet routing from Chakan hub. |
 | **5** | **Bhosari** | **62.2** | Medium Opportunity| 69.9 | 21.2% | Core Market (No Critical Gap) | Maintain dealer incentive program & upsell high-margin lines. |
@@ -174,6 +174,11 @@ python main.py
 This automatically runs data generation, cleaning, SQLite ingestion, SQL aggregations, opportunity scoring, root-cause diagnostics, K-Means clustering, and exports clean datasets into `data/processed/dashboard_data.csv`.
 
 ### 3. Open the Interactive Web Dashboard
-Simply double-click `dashboard/index.html` or open it in any web browser to view the interactive matrix chart, opportunity ranking table, and area drill-down cards.
+The dashboard reads the pipeline output `data/processed/dashboard_data.csv` directly, so it always reflects the latest `python main.py` run. Serve the repository root and open it in a browser:
+```bash
+python -m http.server 8000
+# then open http://localhost:8000/dashboard/
+```
+If you open `dashboard/index.html` by double-clicking instead, the browser blocks the automatic load; the page then shows a button to pick `dashboard_data.csv` manually. All KPIs, the matrix chart, the ranking table, filters, and area drill-downs come from that file.
 
 ---
