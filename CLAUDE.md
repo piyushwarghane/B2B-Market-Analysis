@@ -22,7 +22,7 @@ The pipeline is deterministic: re-running `main.py` reproduces `data/raw/*.csv` 
 
 ## Pipeline (`main.py`)
 
-1. **`src/data_generation.py`**: writes 6 raw CSVs (13 areas, 15 products, 41 dealers, 1,900 customers, 8,500 transactions, 8,500 service records). Penetration is set by the `penetration_targets` dict; A003 (Ranjangaon) and A006 (Shirur) get deliberately bad delays and response times. Randomness is seeded at module import, so calling `main()` twice in one process gives different data.
+1. **`src/data_generation.py`**: writes 6 raw CSVs (13 areas, 15 products, 41 dealers, 1,900 customers, 8,500 transactions, 8,500 service records). Penetration is set by the `penetration_targets` dict; A003 (Ranjangaon) and A006 (Shirur) get deliberately bad delays and response times. `main()` seeds both RNGs first, so repeated calls give identical data. Integrity rules: every area keeps at least one active dealer, orders go only through active dealers, every customer has at least one order, and no order predates the customer's `customer_since`.
 2. **`src/data_cleaning.py`**: parses dates, computes `delivery_delay_days` (clipped at 0) and `service_delay_flag`. Little actual validation (no null or foreign-key checks).
 3. **`src/feature_engineering.py`**: loads into SQLite using `database/schema.sql`, then one CTE query aggregates to one row per area (sales, customers, penetration, active dealers, delay metrics). Foreign keys are declared but not enforced (`PRAGMA foreign_keys` is off).
 4. **`src/opportunity_model.py`**: min-max normalizes to 0-100.
@@ -40,40 +40,39 @@ The pipeline is deterministic: re-running `main.py` reproduces `data/raw/*.csv` 
 | Rank | Taluka | Score | Primary root cause | Segment |
 |---:|---|---:|---|---|
 | 1 | Chakan | 86.1 | Core Market (No Critical Gap) | Mature Market Leaders |
-| 2 | Ranjangaon | 77.0 | Service Gap | High Untapped Opportunity |
-| 3 | Pimpri-Chinchwad | 71.1 | Core Market (No Critical Gap) | Mature Market Leaders |
-| 4 | Talegaon | 68.6 | Service Gap | Emerging Growth Markets |
+| 2 | Ranjangaon | 77.3 | Service Gap | High Untapped Opportunity |
+| 3 | Pimpri-Chinchwad | 71.0 | Core Market (No Critical Gap) | Mature Market Leaders |
+| 4 | Talegaon | 68.4 | Service Gap | Emerging Growth Markets |
 | 5 | Bhosari | 62.2 | Core Market (No Critical Gap) | Mature Market Leaders |
 | 6 | Shirur | 61.4 | Service Gap | High Untapped Opportunity |
-| 7 | Khed | 61.0 | Service Gap | Emerging Growth Markets |
-| 8 | Maval | 60.4 | Service Gap | Emerging Growth Markets |
-| 9 | Baramati | 56.0 | Service Gap | Emerging Growth Markets |
-| 10 | Mulshi | 45.6 | Demand Gap | Low Potential / Niche Markets |
+| 7 | Khed | 60.9 | Service Gap | Emerging Growth Markets |
+| 8 | Maval | 60.3 | Service Gap | Emerging Growth Markets |
+| 9 | Baramati | 55.9 | Service Gap | Emerging Growth Markets |
+| 10 | Mulshi | 45.7 | Demand Gap | Low Potential / Niche Markets |
 | 11 | Haveli | 40.2 | Service Gap | Low Potential / Niche Markets |
-| 12 | Purandar | 34.6 | Demand Gap | Low Potential / Niche Markets |
-| 13 | Daund | 29.8 | Demand Gap | Low Potential / Niche Markets |
+| 12 | Purandar | 34.2 | Demand Gap | Low Potential / Niche Markets |
+| 13 | Daund | 29.5 | Demand Gap | Low Potential / Niche Markets |
 
-Totals from the pipeline: sales **Rs 291.5 Cr**, 11,590 addressable units, 1,900 customers, 16.4% weighted penetration.
+Totals from the pipeline: sales **Rs 286.8 Cr**, 11,590 addressable units, 1,900 customers, 16.4% weighted penetration.
 
 ## Audit findings
 
 ### Fixed
 
-- **Root-cause tie-break bug.** Chakan and Pimpri-Chinchwad scored 0 on all three gaps. The "Market Optimized" branch required penetration > 50%, which no area reaches (max 22.7%), so they fell through to the first dict key and were labelled "Distribution Gap". Chakan's text said "severe channel under-coverage with only 7 dealer(s)", even though 7 is tied for the most of any area. Now any area whose top severity is < 25 is labelled `Core Market (No Critical Gap)`; Bhosari (top severity 20) joins that group as well.
-- **Dashboard did not use the pipeline output.** `dashboard/app.js` used to hardcode every figure, and they had drifted (e.g. total sales Rs 68.4 Cr vs Rs 291.5 Cr actual; Chakan Rs 12.8 Cr vs Rs 48.8 Cr; Ranjangaon 4.2 days / 64.5 h / 1 dealer vs 3.5 days / 66.5 h / 0 dealers; made-up gap scores and recommendations). It now loads `dashboard_data.csv`. Also fixed: the filters update the chart as well as the table, the root-cause filter includes `Core Market`, Chart.js is pinned, and CSV text is HTML-escaped.
+- **Root-cause tie-break bug.** Chakan and Pimpri-Chinchwad scored 0 on all three gaps. The "Market Optimized" branch required penetration > 50%, which no area reaches (max 22.7%), so they fell through to the first dict key and were labelled "Distribution Gap". Chakan's text said "severe channel under-coverage with only 7 dealer(s)", even though 7 is tied for the most of any area. Now any area whose top severity is < 25 is labelled `Core Market (No Critical Gap)`; Bhosari also falls into this group.
+- **Dashboard did not use the pipeline output.** `dashboard/app.js` used to hardcode every figure, and they had drifted (e.g. total sales Rs 68.4 Cr vs Rs 291.5 Cr in the pipeline output at the time; Chakan Rs 12.8 Cr vs Rs 48.8 Cr; made-up gap scores and recommendations). It now loads `dashboard_data.csv`. Also fixed: the filters update the chart as well as the table, the root-cause filter includes `Core Market`, Chart.js is pinned, and CSV text is HTML-escaped.
 - **Dashboard froze the browser tab.** The chart was `responsive` with `maintainAspectRatio: false` but sat directly in a card whose height depended on the canvas, so Chart.js and the card kept resizing each other until the renderer locked up. The canvas now sits in a fixed-height `.chart-container`.
 - **`reports/business_recommendations.md` used stale and invented figures** (Chakan Rs 12.8 Cr, Ranjangaon 4.2 days and 1 dealer, Chakan framed as a distribution problem, unsupported impacts such as "+350% customers / Rs 18.5 Cr"). It now uses pipeline figures throughout. Impact columns are illustrative scenarios with a stated method: (target penetration x units - customers) x sales per customer, over the 32-month data window.
 - **Time-reduction claims were overstated.** `reports/time_reduction_analysis.md` and the dashboard card called the 93.3% saving "verified/empirical", the automated steps summed to ~3.6 min but were totalled as "~10 mins", and the report claimed a refresh "under 2 seconds". The pipeline runtime is now measured (median 6.5 s end to end over 5 runs; ~3.6 s is library imports and 1.8 s is synthetic data generation). The manual baseline is labelled an estimate, and the ~93% figure is shown as the conservative scenario next to the hands-on-only ~97.6%.
 - **Documentation leftovers.** The README listed four notebooks and `src/market_analysis.py` that never existed (`notebooks/` is an empty placeholder) and used a `your-username` clone URL. The README and `project_documentation.md` diagrams used wrong file names (`feature_eng.py`, `opportunity_mod.py`), and the latter showed root-cause running before scoring. `tableau/workbook_spec.json` credited "Antigravity Data Analytics Team". Unused `matplotlib` and `seaborn` were removed from `requirements.txt`. The Tableau guide's quadrant reference lines were mislabelled as the median potential (actual 52.3) and regional average penetration (actual 15.1% mean, 16.4% weighted).
-- **Cluster naming bug.** The absolute rule `avg_sales > 100e6` matched almost every cluster (area sales are Rs 90-626M), so 3 of the 4 K-Means clusters were all called "Mature Market Leaders", including Ranjangaon. "High Untapped Opportunity" was never used, and the "Cluster N:" prefixes did not match the real `cluster_id`. Names are now assigned relatively and are unique, without the misleading prefix.
+- **Data generation integrity.** Ranjangaon's only dealer (D012) was randomly drawn `Inactive`, leaving the area with 0 active dealers while 392 orders still went through it. 271 transactions were dated before the customer's `customer_since`. 502 customers never ordered but still counted toward penetration. The generator docstring said ~750 customers (it creates 1,900), and seeding at import meant a second `main()` call in the same process produced different data. All five are fixed in `src/data_generation.py`. Rankings, root causes and segments were unchanged by the regeneration; scores moved by at most 0.4 points and total sales went from Rs 291.5 Cr to Rs 286.8 Cr.
+- **Cluster naming bug.** The absolute rule `avg_sales > 100e6` matched almost every cluster (every area's sales are above Rs 60M), so 3 of the 4 K-Means clusters were all called "Mature Market Leaders", including Ranjangaon. "High Untapped Opportunity" was never used, and the "Cluster N:" prefixes did not match the real `cluster_id`. Names are now assigned relatively and are unique, without the misleading prefix.
 
 ### Open: analysis logic
 
 - **Growth is counted twice.** It is 15% of market potential and another 30% on its own, so its effective weight is about 35%.
 - **The penetration gap barely varies** (77-93), so its 20% weight hardly affects the ranking.
 - **Good service raises the opportunity score**, so Ranjangaon and Shirur are penalized for the very service gap that is supposed to make them opportunities. This may or may not be intended.
-- **Ranjangaon has 0 active dealers.** Its only dealer (D012) is randomly `Inactive`, yet 392 transactions go through it; the generator does not filter inactive dealers. The reports say "1 active direct dealer".
-- **Data integrity:** 271 transactions are dated before the customer's `customer_since`; 502 customers have no transactions but still count toward penetration; the generator docstring says ~750 customers but it creates 1,900.
 - **K-Means on 13 rows with k=4** is thin; treat the segments as descriptive only.
 
 ## Conventions

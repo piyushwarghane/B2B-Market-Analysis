@@ -10,12 +10,17 @@ from datetime import datetime, timedelta
 import numpy as np
 import pandas as pd
 
-# Set reproducible random seed
+# Reproducible random seed, applied at the start of main() so repeated calls
+# in the same process produce identical data.
 SEED = 42
-random.seed(SEED)
-np.random.seed(SEED)
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "raw")
+
+
+def seed_everything(seed=SEED):
+    """Seeds both random generators used by this module."""
+    random.seed(seed)
+    np.random.seed(seed)
 
 
 def generate_areas():
@@ -260,12 +265,21 @@ def generate_dealers(areas_df):
                 "active_status": "Active" if random.random() > 0.1 else "Inactive"
             })
             d_count += 1
-            
-    return pd.DataFrame(dealers)
+
+    dealers_df = pd.DataFrame(dealers)
+
+    # Every area keeps at least one active dealer: orders are only routed through
+    # active dealers, so an area whose dealers were all drawn Inactive (e.g. a
+    # single-dealer area like Ranjangaon) would otherwise have no one to fulfil them.
+    for _, grp in dealers_df.groupby("area_id"):
+        if not (grp["active_status"] == "Active").any():
+            dealers_df.loc[grp.index[0], "active_status"] = "Active"
+
+    return dealers_df
 
 
 def generate_customers(areas_df):
-    """Generates ~750 realistic B2B customers with target active customer counts per area."""
+    """Generates 1,900 B2B customers; the count per area is set by penetration_targets."""
     company_prefixes = [
         "Bharat", "Precision", "Synergy", "Apex", "Matrix", "Kirloskar-Style",
         "Force", "Tata-Partner", "Deccan", "Mahindra-Tier1", "Western", "Sigma",
@@ -332,42 +346,64 @@ def generate_customers(areas_df):
 
 
 def generate_transactions_and_services(customers_df, products_df, dealers_df, total_transactions=8500):
-    """Generates 8,500 realistic B2B transactions and corresponding service tracking records."""
-    dealers_by_area = dealers_df.groupby("area_id")["dealer_id"].apply(list).to_dict()
-    
+    """
+    Generates B2B transactions and a 1-to-1 service tracking record for each.
+
+    Integrity rules:
+    - Every customer places at least one order, so every customer counted toward
+      penetration has purchase history; the remaining orders are weighted by revenue.
+    - Orders are routed only through active dealers in the customer's area.
+    - Orders are dated on or after the customer's customer_since date.
+    """
+    active_dealers = dealers_df[dealers_df["active_status"] == "Active"]
+    dealers_by_area = active_dealers.groupby("area_id")["dealer_id"].apply(list).to_dict()
+    unserved = sorted(set(customers_df["area_id"]) - set(dealers_by_area))
+    if unserved:
+        raise ValueError(f"No active dealer for areas: {unserved}")
+
+    n_customers = len(customers_df)
+    if total_transactions < n_customers:
+        raise ValueError("total_transactions must be at least the number of customers.")
+
     transactions = []
     service_records = []
-    
+
     start_date = datetime(2024, 1, 1)
     end_date = datetime(2026, 8, 31)
-    date_range_days = (end_date - start_date).days
-    
+
     # Customer weights (higher revenue customers buy more frequently)
     cust_weights = customers_df["annual_revenue"].values
     cust_weights = cust_weights / cust_weights.sum()
-    
+
+    # One guaranteed order per customer, then revenue-weighted repeat orders.
+    # Shuffled so transaction IDs are not grouped by customer.
+    customer_order_idx = np.concatenate([
+        np.arange(n_customers),
+        np.random.choice(n_customers, size=total_transactions - n_customers, p=cust_weights),
+    ])
+    np.random.shuffle(customer_order_idx)
+
+    customer_since = pd.to_datetime(customers_df["customer_since"])
     products_list = products_df.to_dict("records")
-    
-    for t_idx in range(1, total_transactions + 1):
+
+    for t_idx, cust_idx in enumerate(customer_order_idx, start=1):
         t_id = f"T{t_idx:06d}"
-        
-        # Pick customer weighted by revenue
-        cust_row = customers_df.iloc[np.random.choice(len(customers_df), p=cust_weights)]
+
+        cust_row = customers_df.iloc[cust_idx]
         c_id = cust_row["customer_id"]
         area_id = cust_row["area_id"]
-        
+
         # Select product
         prod = random.choice(products_list)
         p_id = prod["product_id"]
         base_price = prod["unit_price"]
-        
-        # Pick dealer servicing this area
-        available_dealers = dealers_by_area.get(area_id, dealers_df["dealer_id"].tolist())
-        d_id = random.choice(available_dealers)
-        
-        # Transaction date
-        random_days = random.randint(0, date_range_days)
-        tx_date = start_date + timedelta(days=random_days)
+
+        # Pick an active dealer servicing this area
+        d_id = random.choice(dealers_by_area[area_id])
+
+        # Transaction date: within the window, never before the customer relationship began
+        first_day = max(start_date, customer_since.iloc[cust_idx].to_pydatetime())
+        tx_date = first_day + timedelta(days=random.randint(0, (end_date - first_day).days))
         tx_date_str = tx_date.strftime("%Y-%m-%d")
         
         # Quantity & Pricing
@@ -432,6 +468,7 @@ def generate_transactions_and_services(customers_df, products_df, dealers_df, to
 
 def main():
     """Generates all CSV datasets and writes to data/raw/."""
+    seed_everything()
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     print("Generating synthetic datasets for B2B Pune Market Analysis...")
 
