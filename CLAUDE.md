@@ -63,6 +63,7 @@ Totals from the pipeline: sales **Rs 291.5 Cr**, 11,590 addressable units, 1,900
 - **Dashboard did not use the pipeline output.** `dashboard/app.js` used to hardcode every figure, and they had drifted (e.g. total sales Rs 68.4 Cr vs Rs 291.5 Cr actual; Chakan Rs 12.8 Cr vs Rs 48.8 Cr; Ranjangaon 4.2 days / 64.5 h / 1 dealer vs 3.5 days / 66.5 h / 0 dealers; made-up gap scores and recommendations). It now loads `dashboard_data.csv`. Also fixed: the filters update the chart as well as the table, the root-cause filter includes `Core Market`, Chart.js is pinned, and CSV text is HTML-escaped.
 - **Dashboard froze the browser tab.** The chart was `responsive` with `maintainAspectRatio: false` but sat directly in a card whose height depended on the canvas, so Chart.js and the card kept resizing each other until the renderer locked up. The canvas now sits in a fixed-height `.chart-container`.
 - **`reports/business_recommendations.md` used stale and invented figures** (Chakan Rs 12.8 Cr, Ranjangaon 4.2 days and 1 dealer, Chakan framed as a distribution problem, unsupported impacts such as "+350% customers / Rs 18.5 Cr"). It now uses pipeline figures throughout. Impact columns are illustrative scenarios with a stated method: (target penetration x units - customers) x sales per customer, over the 32-month data window.
+- **Time-reduction claims were overstated.** `reports/time_reduction_analysis.md` and the dashboard card called the 93.3% saving "verified/empirical", the automated steps summed to ~3.6 min but were totalled as "~10 mins", and the report claimed a refresh "under 2 seconds". The pipeline runtime is now measured (median 6.5 s end to end over 5 runs; ~3.6 s is library imports and 1.8 s is synthetic data generation). The manual baseline is labelled an estimate, and the ~93% figure is shown as the conservative scenario next to the hands-on-only ~97.6%.
 - **Cluster naming bug.** The absolute rule `avg_sales > 100e6` matched almost every cluster (area sales are Rs 90-626M), so 3 of the 4 K-Means clusters were all called "Mature Market Leaders", including Ranjangaon. "High Untapped Opportunity" was never used, and the "Cluster N:" prefixes did not match the real `cluster_id`. Names are now assigned relatively and are unique, without the misleading prefix.
 
 ### Open: analysis logic
@@ -77,7 +78,6 @@ Totals from the pipeline: sales **Rs 291.5 Cr**, 11,590 addressable units, 1,900
 ### Open: documentation
 
 - The README lists `notebooks/*.ipynb` and `src/market_analysis.py`; neither exists (`notebooks/` holds only `.gitkeep`).
-- `reports/time_reduction_analysis.md` calls the 93.3% saving "verified/empirical", but it is an estimate. Its automated steps add up to ~3.5 minutes, while the total is given as "~10 mins". It also cites a "~40%+" figure.
 - `reports/project_documentation.md` architecture diagram shows the root-cause step before scoring; the code runs scoring first.
 - `tableau/workbook_spec.json` has `"author": "Antigravity Data Analytics Team"`, a leftover from the tool that generated it. The README clone URL still says `your-username`.
 - `matplotlib` and `seaborn` are in `requirements.txt` but never imported.
