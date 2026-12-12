@@ -71,7 +71,7 @@ function showLoadNotice(err) {
 
 // Minimal RFC 4180 parser: handles quoted fields, embedded commas, "" escapes, CRLF/LF.
 function parseCSV(text) {
-  text = text.replace(/^﻿/, '');
+  text = text.replace(/^\uFEFF/, '');
   const rows = [];
   let row = [];
   let field = '';
@@ -171,8 +171,8 @@ function renderKpis(data) {
   document.getElementById('kpi-penetration-sub').textContent = `${(100 - penetration).toFixed(1)}% Untapped Gap`;
   document.getElementById('kpi-high-opp').textContent = `${highOpp.length} Area${highOpp.length === 1 ? '' : 's'}`;
   document.getElementById('kpi-high-opp-sub').textContent = highOpp.length
-    ? highOpp.map((a) => a.taluka).join(' & ')
-    : 'None at score ≥ 75';
+    ? highOpp.map((a) => a.taluka).join(', ')
+    : 'None';
 }
 
 function populateGapFilter(data) {

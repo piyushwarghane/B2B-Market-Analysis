@@ -28,7 +28,7 @@ This document outlines the step-by-step instructions to create the **4-Dashboard
 | Calculated Field Name | Tableau Formula / Syntax | Description |
 | :--- | :--- | :--- |
 | **Penetration Gap %** | `100 - [current_penetration_rate]` | Untapped market potential percentage |
-| **Opportunity Tier Code** | `IF [opportunity_score] >= 75 THEN "1. High" ELSEIF [opportunity_score] >= 50 THEN "2. Medium" ELSE "3. Low" END` | Sorting hierarchy for opportunity categories |
+| **Opportunity Tier Code** | `IF [opportunity_category] = "High Opportunity" THEN "1. High" ELSEIF [opportunity_category] = "Medium Opportunity" THEN "2. Medium" ELSE "3. Low" END` | Sorting hierarchy for opportunity categories (tiers are rank terciles computed by the pipeline) |
 | **Sales per Customer** | `[total_sales] / [active_customers]` | Average customer account yield |
 | **Service Delay Risk Flag** | `IF [avg_delivery_delay_days] > 2.0 THEN "High Delay Risk" ELSE "Normal Delivery" END` | Warning indicator for logistics bottlenecks |
 

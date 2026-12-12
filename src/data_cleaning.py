@@ -26,7 +26,6 @@ def load_raw_datasets():
 def clean_areas(df):
     """Validates and cleans areas master data."""
     df = df.copy()
-    # Check nulls
     df["industrial_density"] = df["industrial_density"].clip(0, 100)
     df["estimated_industrial_units"] = df["estimated_industrial_units"].astype(int)
     df["estimated_market_size"] = df["estimated_market_size"].astype(float)
@@ -86,12 +85,78 @@ def clean_service_records(df):
     return df
 
 
+# Primary key and required (non-null) columns for each dataset.
+SCHEMA = {
+    "areas": ("area_id", ["area_id", "taluka", "area_name", "industrial_density", "midc_presence",
+                          "estimated_industrial_units", "estimated_market_size", "yoy_growth_rate"]),
+    "customers": ("customer_id", ["customer_id", "area_id", "industry_type", "company_size",
+                                  "annual_revenue", "customer_status", "customer_since"]),
+    "products": ("product_id", ["product_id", "product_name", "product_category", "unit_price"]),
+    "dealers": ("dealer_id", ["dealer_id", "area_id", "dealer_type", "capacity", "active_status"]),
+    "transactions": ("transaction_id", ["transaction_id", "customer_id", "product_id", "dealer_id",
+                                        "area_id", "transaction_date", "quantity", "unit_price"]),
+    "service_records": ("service_id", ["service_id", "transaction_id", "dealer_id", "area_id", "order_date",
+                                       "expected_delivery_date", "delivery_date", "response_time_hours"]),
+}
+
+# (child dataset, column, parent dataset, parent key)
+FOREIGN_KEYS = [
+    ("customers", "area_id", "areas", "area_id"),
+    ("dealers", "area_id", "areas", "area_id"),
+    ("transactions", "customer_id", "customers", "customer_id"),
+    ("transactions", "product_id", "products", "product_id"),
+    ("transactions", "dealer_id", "dealers", "dealer_id"),
+    ("transactions", "area_id", "areas", "area_id"),
+    ("service_records", "transaction_id", "transactions", "transaction_id"),
+    ("service_records", "dealer_id", "dealers", "dealer_id"),
+    ("service_records", "area_id", "areas", "area_id"),
+]
+
+
+def validate_datasets(data):
+    """
+    Validates raw datasets before cleaning. Raises ValueError listing every problem:
+    missing columns, nulls in required columns, duplicate primary keys, broken
+    foreign keys, and non-positive quantities, prices, or industrial unit counts.
+    """
+    errors = []
+    for name, (pk, required) in SCHEMA.items():
+        df = data[name]
+        missing_cols = [c for c in required if c not in df.columns]
+        if missing_cols:
+            errors.append(f"{name}: missing columns {missing_cols}")
+            continue
+        null_counts = df[required].isna().sum()
+        for col, n in null_counts[null_counts > 0].items():
+            errors.append(f"{name}.{col}: {n} null value(s)")
+        dupes = df[pk].duplicated().sum()
+        if dupes:
+            errors.append(f"{name}.{pk}: {dupes} duplicate key(s)")
+
+    for child, col, parent, key in FOREIGN_KEYS:
+        if col in data[child].columns and key in data[parent].columns:
+            orphans = ~data[child][col].isin(data[parent][key])
+            if orphans.any():
+                errors.append(f"{child}.{col}: {orphans.sum()} value(s) not found in {parent}.{key}")
+
+    for name, col in [("transactions", "quantity"), ("transactions", "unit_price"),
+                      ("products", "unit_price"), ("areas", "estimated_industrial_units")]:
+        if col in data[name].columns and (data[name][col] <= 0).any():
+            errors.append(f"{name}.{col}: {(data[name][col] <= 0).sum()} non-positive value(s)")
+
+    if errors:
+        raise ValueError("Raw data validation failed:\n  - " + "\n  - ".join(errors))
+
+
 def run_data_cleaning_pipeline():
     """Runs complete data cleaning pipeline and returns dict of cleaned DataFrames."""
     print("Loading raw datasets...")
     raw = load_raw_datasets()
-    
-    print("Cleaning & validating datasets...")
+
+    print("Validating datasets...")
+    validate_datasets(raw)
+
+    print("Cleaning datasets...")
     cleaned = {
         "areas": clean_areas(raw["areas"]),
         "customers": clean_customers(raw["customers"]),

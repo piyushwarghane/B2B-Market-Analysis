@@ -22,6 +22,7 @@ This project identifies high-potential, low-penetration industrial hubs (e.g. **
 - **Visual Dashboards**:
   - **Interactive Web Dashboard**: HTML5, CSS3 (Glassmorphic Dark Theme), JavaScript, Chart.js (`dashboard/index.html`)
   - **Tableau Desktop / Public**: Workbook Specification & Guide (`tableau/README_TABLEAU.md`)
+- **Testing**: pytest (`tests/`), covering data integrity, scoring, root-cause rules, clustering and the dashboard CSV parser
 - **Documentation**: Markdown, Mermaid ER Diagrams, Technical Reports (`reports/`)
 
 ---
@@ -91,8 +92,7 @@ b2b_market_analysis/
 │       ├── area_metrics.csv
 │       ├── opportunity_scores.csv
 │       ├── root_cause_summary.csv
-│       ├── cluster_segments.csv
-│       └── dashboard_data.csv
+│       └── dashboard_data.csv      # final output (scores, root causes, segments)
 │
 ├── database/
 │   ├── schema.sql
@@ -110,6 +110,8 @@ b2b_market_analysis/
 │   ├── root_cause.py
 │   └── clustering.py
 │
+├── tests/                      # pytest suite (python -m pytest)
+│
 ├── dashboard/
 │   ├── index.html
 │   ├── styles.css
@@ -125,6 +127,9 @@ b2b_market_analysis/
 │   └── project_documentation.md
 │
 ├── requirements.txt
+├── requirements-dev.txt        # + pytest
+├── pytest.ini
+├── .gitattributes              # LF line endings
 ├── README.md
 ├── CLAUDE.md                   # contributor guide & audit log
 └── main.py
@@ -136,19 +141,21 @@ b2b_market_analysis/
 
 | Rank | Taluka | Opportunity Score | Category | Market Potential | Current Penetration | Primary Root Cause | Recommended Action |
 | ---: | :--- | ---: | :--- | ---: | ---: | :--- | :--- |
-| **1** | **Ranjangaon** | **90.9** | High Opportunity | 77.3 | **7.2%** | **Service Gap** | Establish local micro-warehouse in MIDC to solve 3.4-day delay. |
-| **2** | **Shirur** | **73.1** | Medium Opportunity | 56.6 | **7.7%** | **Service Gap** | Partner with regional logistics provider for daily shuttles. |
-| **3** | **Chakan** | **66.2** | Medium Opportunity | 85.8 | 21.4% | Core Market (No Critical Gap) | Defend the core: grow share of wallet & cross-sell to tier-1 auto plants. |
-| **4** | **Talegaon** | **56.8** | Medium Opportunity | 63.9 | 16.3% | Service Gap | Improve delivery fleet routing from Chakan hub. |
-| **5** | **Pimpri-Chinchwad** | **50.8** | Medium Opportunity | 100.0 | 22.7% | Core Market (No Critical Gap) | Optimize key enterprise retention & cross-sell automation kits. |
-| **6** | **Khed** | **48.1** | Low Opportunity | 50.8 | 16.2% | Service Gap | Target auto component units with bulk pricing contracts. |
-| **7** | **Maval** | **48.0** | Low Opportunity | 54.8 | 16.0% | Service Gap | Expand product range to heavy fabrication units. |
-| **8** | **Bhosari** | **42.0** | Low Opportunity | 78.5 | 21.2% | Core Market (No Critical Gap) | Maintain dealer incentive program & upsell high-margin lines. |
-| **9** | **Baramati** | **41.5** | Low Opportunity | 47.0 | 16.9% | Service Gap | Focus sales outreach on agro-processing & textile machinery. |
-| **10** | **Mulshi** | **33.8** | Low Opportunity | 11.3 | 12.2% | Demand Gap | Adopt key-account sales strategy rather than network expansion. |
-| **11** | **Haveli** | **27.0** | Low Opportunity | 17.6 | 13.8% | Service Gap | Maintain existing channel coverage without capital expansion. |
-| **12** | **Purandar** | **22.9** | Low Opportunity | 3.3 | 11.5% | Demand Gap | Serve via remote catalog orders and 3rd-party shipping. |
-| **13** | **Daund** | **15.8** | Low Opportunity | 0.9 | 13.1% | Demand Gap | Low macro demand density; maintain minimal direct sales. |
+| **1** | **Ranjangaon** | **90.9** | High Opportunity | 77.3 | **7.2%** | **Service Gap** | Establish a local micro-warehouse, enforce delivery SLAs with penalties, and optimize dispatch logistics. Onboard 2+ local authorized distributors with stocking capacity. |
+| **2** | **Shirur** | **73.1** | High Opportunity | 56.6 | **7.7%** | **Service Gap** | Establish a local micro-warehouse, enforce delivery SLAs with penalties, and optimize dispatch logistics. Onboard 2+ local authorized distributors with stocking capacity. |
+| **3** | **Chakan** | **66.2** | High Opportunity | 85.8 | 21.4% | Core Market (No Critical Gap) | Defend and deepen the core: maintain dealer incentives, grow share of wallet in key enterprise accounts, and cross-sell high-margin categories. |
+| **4** | **Talegaon** | **56.8** | High Opportunity | 63.9 | 16.3% | Service Gap | Tighten dispatch SLAs and hold buffer stock of fast-moving items at existing dealers; no new facilities needed. |
+| **5** | **Pimpri-Chinchwad** | **50.8** | Medium Opportunity | 100.0 | 22.7% | Core Market (No Critical Gap) | Defend and deepen the core: maintain dealer incentives, grow share of wallet in key enterprise accounts, and cross-sell high-margin categories. |
+| **6** | **Khed** | **48.1** | Medium Opportunity | 50.8 | 16.2% | Service Gap | Tighten dispatch SLAs and hold buffer stock of fast-moving items at existing dealers; no new facilities needed. |
+| **7** | **Maval** | **48.0** | Medium Opportunity | 54.8 | 16.0% | Service Gap | Tighten dispatch SLAs and hold buffer stock of fast-moving items at existing dealers; no new facilities needed. |
+| **8** | **Bhosari** | **42.0** | Medium Opportunity | 78.5 | 21.2% | Core Market (No Critical Gap) | Defend and deepen the core: maintain dealer incentives, grow share of wallet in key enterprise accounts, and cross-sell high-margin categories. |
+| **9** | **Baramati** | **41.5** | Medium Opportunity | 47.0 | 16.9% | Service Gap | Tighten dispatch SLAs and hold buffer stock of fast-moving items at existing dealers; no new facilities needed. |
+| **10** | **Mulshi** | **33.8** | Low Opportunity | 11.3 | 12.2% | Demand Gap | Serve through remote catalog ordering and third-party logistics, with key-account coverage for the largest buyers; do not expand distribution. |
+| **11** | **Haveli** | **27.0** | Low Opportunity | 17.6 | 13.8% | Service Gap | Low opportunity tier: fix within existing channels (SLA enforcement, buffer stock, third-party logistics) rather than new capital investment. |
+| **12** | **Purandar** | **22.9** | Low Opportunity | 3.3 | 11.5% | Demand Gap | Serve through remote catalog ordering and third-party logistics, with key-account coverage for the largest buyers; do not expand distribution. |
+| **13** | **Daund** | **15.8** | Low Opportunity | 0.9 | 13.1% | Demand Gap | Serve through remote catalog ordering and third-party logistics, with key-account coverage for the largest buyers; do not expand distribution. |
+
+Tiers are rank terciles (top third High, bottom third Low). The Recommended Action column is the pipeline's own `recommended_action`, the same text the dashboard shows.
 
 ---
 
@@ -167,7 +174,7 @@ Execute `main.py` to run the end-to-end workflow:
 ```bash
 python main.py
 ```
-This automatically runs data generation, cleaning, SQLite ingestion, SQL aggregations, opportunity scoring, root-cause diagnostics, K-Means clustering, and exports clean datasets into `data/processed/dashboard_data.csv`.
+This automatically runs data generation, validation & cleaning, SQLite ingestion, SQL aggregations, opportunity scoring, root-cause diagnostics, K-Means clustering, and exports clean datasets into `data/processed/dashboard_data.csv`.
 
 ### 3. Open the Interactive Web Dashboard
 The dashboard reads the pipeline output `data/processed/dashboard_data.csv` directly, so it always reflects the latest `python main.py` run. Serve the repository root and open it in a browser:
@@ -176,5 +183,12 @@ python -m http.server 8000
 # then open http://localhost:8000/dashboard/
 ```
 If you open `dashboard/index.html` by double-clicking instead, the browser blocks the automatic load; the page then shows a button to pick `dashboard_data.csv` manually. All KPIs, the matrix chart, the ranking table, filters, and area drill-downs come from that file.
+
+### 4. Run the Tests
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+The dashboard parser test runs only if Node.js is installed; it is skipped otherwise.
 
 ---

@@ -60,7 +60,7 @@ LEFT JOIN service_records s ON a.area_id = s.area_id
 GROUP BY a.area_id, a.taluka
 ORDER BY avg_delivery_delay_days DESC;
 
--- 5. Industry-wise Revenue Breakdown across Top Untapped Areas
+-- 5. Industry-wise Revenue Breakdown by Area
 SELECT 
     a.taluka,
     c.industry_type,

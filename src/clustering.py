@@ -9,6 +9,8 @@ import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+from threadpoolctl import threadpool_limits
 
 
 def run_kmeans_clustering(root_cause_df, n_clusters=4, random_state=42):
@@ -38,16 +40,24 @@ def run_kmeans_clustering(root_cause_df, n_clusters=4, random_state=42):
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X)
 
-    # Fit K-Means
+    # Fit K-Means. A single OpenMP thread is plenty for 13 rows and avoids
+    # scikit-learn's MKL memory-leak warning on Windows.
     kmeans = KMeans(n_clusters=n_clusters, random_state=random_state, n_init=10)
-    cluster_labels = kmeans.fit_predict(X_scaled)
+    with threadpool_limits(limits=1, user_api="openmp"):
+        cluster_labels = kmeans.fit_predict(X_scaled)
 
     df["cluster_id"] = cluster_labels
+
+    # Cluster quality: silhouette ranges -1..1; ~0.45 means reasonable but not strong
+    # separation. With only 13 areas, treat segments as descriptive, not definitive.
+    silhouette = silhouette_score(X_scaled, cluster_labels)
+    df.attrs["silhouette_score"] = round(float(silhouette), 3)
 
     cluster_name_map = name_clusters(df)
     df["cluster_segment"] = df["cluster_id"].map(cluster_name_map)
 
-    print(f"K-Means Clustering complete across {len(df)} Pune industrial areas.")
+    print(f"K-Means Clustering complete across {len(df)} Pune industrial areas "
+          f"(k={n_clusters}, silhouette={df.attrs['silhouette_score']:.3f}).")
     return df, kmeans, scaler
 
 

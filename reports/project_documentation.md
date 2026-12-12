@@ -98,7 +98,7 @@ The raw gap only ranges from about 77 to 93 points, so it is normalized; otherwi
 $$
 \text{Opportunity Score} = 0.40(\text{Market Potential}) + 0.35(\text{Growth Score}) + 0.25(\text{Penetration Gap Score})
 $$
-Tiers: High ≥ 75, Medium ≥ 50, Low < 50.
+Tiers are relative, by rank terciles: the top third of areas are **High**, the bottom third **Low**, the rest **Medium** (4 / 5 / 4 for 13 areas). Fixed cutoffs would carry no absolute meaning because every input is itself relative.
 
 ### Reference: Service Performance Score (not part of the Opportunity Score)
 $$
@@ -108,7 +108,22 @@ Poor service is a fixable bottleneck, so it feeds the Service Gap diagnosis rath
 
 ---
 
-## 5. Machine Learning (Scikit-Learn K-Means)
+## 5. Root-Cause Diagnosis
+
+`src/root_cause.py` scores three gaps from 0 to 100 with threshold rules:
+- **Demand Gap**: industrial density < 60, market size < ₹45M, YoY growth < 7.5%
+- **Distribution Gap**: active dealers per 100 industrial units, and the absolute dealer count
+- **Service Gap**: average delivery delay, average response time, share of late orders
+
+The highest severity is the primary root cause (ties: Distribution > Service > Demand). If no gap reaches 25, the area is a **Core Market (No Critical Gap)**. Wording and actions scale with severity:
+- **Severe (≥ 70)** supply-side gaps get capital-level actions (local micro-warehouse, new distributors). A severe secondary supply gap is reported next to the primary one.
+- **Moderate (25–69)** gaps get operational fixes (SLAs, buffer stock, an extra dealer).
+- **Low Opportunity** areas never get capital-investment actions.
+- **Demand Gap** areas get a low-cost coverage model (remote catalog, third-party logistics, key accounts) and no distribution expansion.
+
+---
+
+## 6. Machine Learning (Scikit-Learn K-Means)
 
 Unsupervised $K$-Means clustering ($K=4$) is applied to standardized area metrics (`StandardScaler`):
 - `industrial_density`
@@ -118,6 +133,8 @@ Unsupervised $K$-Means clustering ($K=4$) is applied to standardized area metric
 - `current_penetration_rate`
 - `dealers_per_100_units`
 - `avg_delivery_delay_days`
+
+Cluster quality: silhouette score **0.45** for $K=4$ (scores for $K$ = 2–6: 0.39, 0.49, 0.45, 0.39, 0.38). $K=4$ is kept because it gives four interpretable profiles at nearly the best separation. With only 13 areas, the segments are descriptive rather than statistically robust.
 
 ### Resulting Clusters
 Segment names are assigned relatively (see `name_clusters` in `src/clustering.py`), so each of the 4 clusters gets a distinct profile:

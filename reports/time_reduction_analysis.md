@@ -27,8 +27,8 @@ TOTAL MANUAL EXECUTION TIME (estimated):                                        
 ### Automated Data Pipeline & Interactive Web Dashboard
 
 ```text
-Step 1: Execute Python pipeline (`python main.py`)               [~6.5 secs, MEASURED]
-        - Type parsing & derived delivery-delay fields
+Step 1: Execute Python pipeline (`python main.py`)               [~7 secs, MEASURED]
+        - Raw data validation (keys, references, nulls), type parsing & derived delivery-delay fields
         - SQLite database loading & CTE SQL aggregations
         - Opportunity Scoring & rule-based Root-Cause diagnosis
         - Scikit-learn K-Means clustering & dashboard CSV export
@@ -50,17 +50,17 @@ The dashboard replaces the static slide deck (manual Step 7); it does not produc
 
 | Run | 1 | 2 | 3 | 4 | 5 | **Median** |
 |---|---|---|---|---|---|---|
-| Wall time (s) | 6.31 | 6.02 | 6.51 | 7.09 | 6.77 | **6.51** |
+| Wall time (s) | 6.36 | 6.87 | 6.10 | 7.24 | 6.95 | **6.87** |
 
 Breakdown of one run by phase:
 
 | Phase | Time |
 |---|---|
-| Python library imports (pandas, scikit-learn) | 3.60 s |
-| Synthetic data generation | 1.76 s |
-| Cleaning, SQLite load & SQL aggregation | 0.46 s |
+| Python library imports (pandas, scikit-learn) | 4.10 s |
+| Synthetic data generation | 1.37 s |
+| Validation, cleaning, SQLite load & SQL aggregation | 0.46 s |
 | Opportunity scoring & root-cause rules | 0.01 s |
-| K-Means clustering & export | 0.24 s |
+| K-Means clustering & silhouette score | 0.21 s |
 
 The analysis itself (everything after data generation) takes **under 1 second**; most of the wall time is library start-up and creating the simulated data. All outputs were byte-identical across runs.
 
@@ -84,5 +84,5 @@ The headline figure uses the conservative scenario: **~93%**. Because the 150-mi
 ## 4. Key Efficiency Gains & Business Value
 
 1. **Fewer manual errors**: Weights, thresholds and joins are defined once in code (`src/`) and SQL, so they are applied identically on every run instead of being re-typed into spreadsheet formulas by each analyst.
-2. **Fast, repeatable refresh**: Re-running the pipeline rebuilds the database, rankings and dashboard data in about 6.5 seconds, and the dashboard picks up the new `dashboard_data.csv` on reload. **Caveat:** `main.py` currently starts by regenerating the *simulated* raw data, which overwrites `data/raw/`. To process real ERP extracts, skip Phase 1 (data generation) and place the real files in `data/raw/`.
+2. **Fast, repeatable refresh**: Re-running the pipeline rebuilds the database, rankings and dashboard data in about 7 seconds, and the dashboard picks up the new `dashboard_data.csv` on reload. **Caveat:** `main.py` currently starts by regenerating the *simulated* raw data, which overwrites `data/raw/`. To process real ERP extracts, skip Phase 1 (data generation) and place the real files in `data/raw/`.
 3. **Automated root-cause tagging**: Instead of cross-referencing dealer and delivery spreadsheets by hand, threshold rules (`src/root_cause.py`) score each area's Demand, Distribution and Service gaps and tag the primary bottleneck, or mark it a Core Market when no gap is significant.

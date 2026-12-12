@@ -53,9 +53,8 @@ def main():
     # 5. Scikit-Learn K-Means Clustering
     print("\n[PHASE 6] Scikit-Learn K-Means Unsupervised Segmentation...")
     final_df, kmeans_model, scaler = run_kmeans_clustering(root_cause_df)
-    final_df.to_csv(os.path.join(PROCESSED_DIR, "cluster_segments.csv"), index=False)
 
-    # 6. Consolidated Dashboard Data Export
+    # 6. Consolidated Dashboard Data Export (the clustered dataset; also the Tableau source)
     print("\n[PHASE 7] Exporting Consolidated Dashboard Dataset...")
     dashboard_path = os.path.join(PROCESSED_DIR, "dashboard_data.csv")
     final_df.to_csv(dashboard_path, index=False)
@@ -72,6 +71,7 @@ def main():
         "cluster_segment"
     ]
     print(final_df[summary_cols].to_string(index=False))
+    print(f"K-Means silhouette score (k=4): {final_df.attrs['silhouette_score']:.3f}")
     print("=" * 80)
     print("Pipeline Execution Complete Successfully!\n")
 

@@ -13,6 +13,14 @@ DB_PATH = os.path.join(os.path.dirname(__file__), "..", "database", "b2b_analyti
 SCHEMA_PATH = os.path.join(os.path.dirname(__file__), "..", "database", "schema.sql")
 
 
+def _to_sql_frame(df):
+    """Stores datetime columns as ISO dates ('YYYY-MM-DD') to match the DATE columns in schema.sql."""
+    df = df.copy()
+    for col in df.select_dtypes(include=["datetime64[ns]", "datetime64"]).columns:
+        df[col] = df[col].dt.strftime("%Y-%m-%d")
+    return df
+
+
 def initialize_database(cleaned_data):
     """Creates SQLite database, executes schema.sql, and inserts cleaned DataFrames."""
     # Ensure database dir exists
@@ -24,6 +32,8 @@ def initialize_database(cleaned_data):
             pass
     
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
+    # Enforce the FOREIGN KEY constraints declared in schema.sql (off by default in SQLite).
+    conn.execute("PRAGMA foreign_keys = ON")
     cursor = conn.cursor()
     
     # Read schema
@@ -35,12 +45,12 @@ def initialize_database(cleaned_data):
     
     # Insert tables
     print("Populating SQLite database tables...")
-    cleaned_data["areas"].to_sql("areas", conn, if_exists="append", index=False)
-    cleaned_data["customers"].to_sql("customers", conn, if_exists="append", index=False, chunksize=1000)
-    cleaned_data["products"].to_sql("products", conn, if_exists="append", index=False)
-    cleaned_data["dealers"].to_sql("dealers", conn, if_exists="append", index=False)
-    cleaned_data["transactions"].to_sql("transactions", conn, if_exists="append", index=False, chunksize=2000)
-    cleaned_data["service_records"].to_sql("service_records", conn, if_exists="append", index=False, chunksize=2000)
+    _to_sql_frame(cleaned_data["areas"]).to_sql("areas", conn, if_exists="append", index=False)
+    _to_sql_frame(cleaned_data["customers"]).to_sql("customers", conn, if_exists="append", index=False, chunksize=1000)
+    _to_sql_frame(cleaned_data["products"]).to_sql("products", conn, if_exists="append", index=False)
+    _to_sql_frame(cleaned_data["dealers"]).to_sql("dealers", conn, if_exists="append", index=False)
+    _to_sql_frame(cleaned_data["transactions"]).to_sql("transactions", conn, if_exists="append", index=False, chunksize=2000)
+    _to_sql_frame(cleaned_data["service_records"]).to_sql("service_records", conn, if_exists="append", index=False, chunksize=2000)
     
     conn.commit()
     print("Database initialization & loading complete.")

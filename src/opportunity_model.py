@@ -102,17 +102,28 @@ def compute_opportunity_scoring(area_df):
     df = df.sort_values(by="opportunity_score", ascending=False).reset_index(drop=True)
     df["opportunity_rank"] = df.index + 1
 
-    def classify_opportunity(score):
-        if score >= 75.0:
-            return "High Opportunity"
-        elif score >= 50.0:
-            return "Medium Opportunity"
-        else:
-            return "Low Opportunity"
-
-    df["opportunity_category"] = df["opportunity_score"].apply(classify_opportunity)
+    df["opportunity_category"] = df["opportunity_rank"].apply(
+        lambda rank: classify_opportunity(rank, len(df))
+    )
 
     return df
+
+
+def classify_opportunity(rank, n_areas):
+    """
+    Relative tiers by rank terciles: the top third of areas are High, the bottom
+    third Low, the rest Medium (13 areas -> 4 / 5 / 4).
+
+    The score is itself relative (every input is min-max normalized across areas),
+    so fixed cutoffs such as 75 / 50 carry no absolute meaning; tiers by rank stay
+    stable if the score's spread changes.
+    """
+    tier_size = round(n_areas / 3)
+    if rank <= tier_size:
+        return "High Opportunity"
+    if rank > n_areas - tier_size:
+        return "Low Opportunity"
+    return "Medium Opportunity"
 
 
 if __name__ == "__main__":
