@@ -8,6 +8,9 @@ Generates automated root-cause diagnoses and actionable business recommendations
 import pandas as pd
 import numpy as np
 
+# Top gap severity (0-100) below which an area is treated as having no critical bottleneck.
+MIN_GAP_SEVERITY = 25.0
+
 
 def evaluate_root_causes(scored_df):
     """
@@ -70,22 +73,29 @@ def evaluate_root_causes(scored_df):
             service_severity += 20.0
         service_gap_scores.append(round(service_severity, 2))
 
-        # Determine Primary Root Cause
+        # Determine Primary Root Cause.
+        # Dict order is the explicit tie-break priority when two gaps share the top
+        # severity: Distribution > Service > Demand (sorted() is stable).
         severities = {
             "Distribution Gap": dist_severity,
             "Service Gap": service_severity,
             "Demand Gap": demand_severity,
         }
-        
-        # Sort by severity
+
         sorted_severities = sorted(severities.items(), key=lambda x: x[1], reverse=True)
         top_gap, top_score = sorted_severities[0]
 
-        # If top score is very low and penetration is high -> Mature Market / Optimized
-        if top_score < 25.0 and row["current_penetration_rate"] > 50.0:
-            primary_gap = "Market Optimized (Low Gap)"
-            detail = "High market penetration supported by strong dealer network and reliable delivery service."
-            rec = "Maintain current dealer incentives and optimize key enterprise customer retention."
+        # No gap reaches a meaningful severity -> no bottleneck to diagnose.
+        # (Previously this also required penetration > 50%, which no area reaches,
+        # so all-zero areas fell through to the first dict key, "Distribution Gap".)
+        if top_score < MIN_GAP_SEVERITY:
+            primary_gap = "Core Market (No Critical Gap)"
+            detail = (
+                f"No significant demand, distribution, or service constraint: "
+                f"{row['dealer_count']} active dealer(s), {row['avg_delivery_delay_days']:.1f} days average delay, "
+                f"{row['current_penetration_rate']:.1f}% penetration."
+            )
+            rec = "Defend and deepen the core: maintain dealer incentives, grow share of wallet in key enterprise accounts, and cross-sell high-margin categories."
         elif top_gap == "Distribution Gap":
             primary_gap = "Distribution Gap"
             detail = f"Severe channel under-coverage with only {row['dealer_count']} dealer(s) for {row['estimated_industrial_units']} industrial units."

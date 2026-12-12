@@ -116,5 +116,8 @@ Unsupervised $K$-Means clustering ($K=4$) is applied to standardized area metric
 - `avg_delivery_delay_days`
 
 ### Resulting Clusters
-- **Cluster 0**: Mature Market Leaders (Chakan, PCMC, Bhosari, Ranjangaon, Talegaon, Shirur, Khed, Maval, Baramati)
-- **Cluster 3**: Low Potential / Niche Markets (Mulshi, Haveli, Purandar, Daund)
+Segment names are assigned relatively (see `name_clusters` in `src/clustering.py`), so each of the 4 clusters gets a distinct profile:
+- **Mature Market Leaders**: Chakan, Pimpri-Chinchwad, Bhosari
+- **High Untapped Opportunity**: Ranjangaon, Shirur
+- **Emerging Growth Markets**: Talegaon, Khed, Maval, Baramati
+- **Low Potential / Niche Markets**: Mulshi, Haveli, Purandar, Daund

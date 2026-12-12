@@ -44,40 +44,55 @@ def run_kmeans_clustering(root_cause_df, n_clusters=4, random_state=42):
 
     df["cluster_id"] = cluster_labels
 
-    # Interpret clusters by inspecting mean values per cluster
-    cluster_summary = df.groupby("cluster_id").agg({
-        "total_sales": "mean",
-        "current_penetration_rate": "mean",
-        "market_potential_score": "mean",
-        "opportunity_score": "mean",
-        "avg_delivery_delay_days": "mean"
-    }).reset_index()
-
-    # Map cluster IDs to business label names based on opportunity & penetration characteristics
-    # Cluster with highest opportunity score & low penetration -> High Untapped Opportunity
-    # Cluster with highest total sales & high penetration -> Mature Market Leaders
-    cluster_name_map = {}
-    for cid in range(n_clusters):
-        c_rows = df[df["cluster_id"] == cid]
-        avg_opp = c_rows["opportunity_score"].mean()
-        avg_pen = c_rows["current_penetration_rate"].mean()
-        avg_sales = c_rows["total_sales"].mean()
-
-        if avg_opp >= 75.0 and avg_pen < 35.0:
-            name = "Cluster 1: High Untapped Opportunity"
-        elif avg_pen >= 50.0 or avg_sales > 100e6:
-            name = "Cluster 0: Mature Market Leaders"
-        elif avg_opp >= 55.0:
-            name = "Cluster 2: Emerging Growth Markets"
-        else:
-            name = "Cluster 3: Low Potential / Niche Markets"
-            
-        cluster_name_map[cid] = name
-
+    cluster_name_map = name_clusters(df)
     df["cluster_segment"] = df["cluster_id"].map(cluster_name_map)
 
-    print("K-Means Clustering complete across 13 Pune industrial areas.")
+    print(f"K-Means Clustering complete across {len(df)} Pune industrial areas.")
     return df, kmeans, scaler
+
+
+def name_clusters(df):
+    """
+    Assigns each K-Means cluster a unique business segment name by ranking the
+    clusters against each other (relative), instead of absolute thresholds.
+
+    Previously, absolute rules such as `avg_sales > 100e6` matched almost every
+    cluster (area sales are Rs 90M-626M), so three different clusters were all
+    labelled "Mature Market Leaders" and "High Untapped Opportunity" was never used.
+
+    Greedy assignment, each step picking from the clusters not yet named:
+      1. Mature Market Leaders       -> highest mean total_sales
+      2. High Untapped Opportunity   -> lowest mean current_penetration_rate
+      3. Low Potential / Niche       -> lowest mean market_potential_score
+      4. Emerging Growth Markets     -> the remaining cluster
+    Any clusters beyond four get a generic "Segment <id>" name.
+    """
+    profile = df.groupby("cluster_id").agg(
+        total_sales=("total_sales", "mean"),
+        penetration=("current_penetration_rate", "mean"),
+        potential=("market_potential_score", "mean"),
+    )
+
+    rules = [
+        ("Mature Market Leaders", "total_sales", "max"),
+        ("High Untapped Opportunity", "penetration", "min"),
+        ("Low Potential / Niche Markets", "potential", "min"),
+        ("Emerging Growth Markets", "potential", "max"),
+    ]
+
+    name_map = {}
+    remaining = profile.copy()
+    for name, metric, how in rules:
+        if remaining.empty:
+            break
+        cid = remaining[metric].idxmax() if how == "max" else remaining[metric].idxmin()
+        name_map[cid] = name
+        remaining = remaining.drop(index=cid)
+
+    for cid in remaining.index:
+        name_map[cid] = f"Segment {cid}"
+
+    return name_map
 
 
 if __name__ == "__main__":

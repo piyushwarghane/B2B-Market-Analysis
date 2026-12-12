@@ -140,11 +140,11 @@ b2b_market_analysis/
 
 | Rank | Taluka | Opportunity Score | Category | Market Potential | Current Penetration | Primary Root Cause | Recommended Action |
 | ---: | :--- | ---: | :--- | ---: | ---: | :--- | :--- |
-| **1** | **Chakan** | **86.1** | High Opportunity | 85.4 | 21.4% | Distribution Gap | Expand authorized dealer network & onboard tier-1 distributors. |
+| **1** | **Chakan** | **86.1** | High Opportunity | 85.4 | 21.4% | Core Market (No Critical Gap) | Defend the core: grow share of wallet & cross-sell to tier-1 auto plants. |
 | **2** | **Ranjangaon** | **77.0** | High Opportunity | 80.2 | **7.2%** | **Service Gap** | Establish local micro-warehouse in MIDC to solve 4.2-day delay. |
-| **3** | **Pimpri-Chinchwad**| **71.1** | Medium Opportunity| 89.6 | 22.7% | Distribution Gap | Optimize key enterprise retention & cross-sell automation kits. |
+| **3** | **Pimpri-Chinchwad**| **71.1** | Medium Opportunity| 89.6 | 22.7% | Core Market (No Critical Gap) | Optimize key enterprise retention & cross-sell automation kits. |
 | **4** | **Talegaon** | **68.6** | Medium Opportunity| 62.6 | 16.3% | Service Gap | Improve delivery fleet routing from Chakan hub. |
-| **5** | **Bhosari** | **62.2** | Medium Opportunity| 69.9 | 21.2% | Service Gap | Maintain dealer incentive program & upsell high-margin lines. |
+| **5** | **Bhosari** | **62.2** | Medium Opportunity| 69.9 | 21.2% | Core Market (No Critical Gap) | Maintain dealer incentive program & upsell high-margin lines. |
 | **6** | **Shirur** | **61.4** | Medium Opportunity| 58.5 | **7.7%** | **Service Gap** | Partner with regional logistics provider for daily shuttles. |
 | **7** | **Khed** | **61.0** | Medium Opportunity| 49.7 | 16.2% | Service Gap | Target auto component units with bulk pricing contracts. |
 | **8** | **Maval** | **60.4** | Medium Opportunity| 52.3 | 16.0% | Service Gap | Expand product range to heavy fabrication units. |
